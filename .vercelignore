@@ -1,0 +1,9 @@
+# Vercel không đọc .gitignore. Thiếu file này thì cơ sở dữ liệu người chơi bị tải lên.
+*.sqlite*
+.env*
+.claude
+artifact/out
+artifact/vercel
+server.js
+store.js
+*.test.js

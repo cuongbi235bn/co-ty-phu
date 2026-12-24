@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "co-ty-phu",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "server.js"
+      ],
+      "port": 3210
+    },
+    {
+      "name": "do-toc-do",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/Users/ACER/AppData/Local/Temp/claude/s/046833233683/scratchpad/do.mjs"
+      ],
+      "port": 3391
+    },
+    {
+      "name": "thu-dang-nhap",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/Users/ACER/AppData/Local/Temp/claude/s/586292068935/scratchpad/chay.mjs"
+      ],
+      "port": 3399
+    }
+  ]
+}

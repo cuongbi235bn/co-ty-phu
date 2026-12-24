@@ -1,0 +1,13 @@
+{
+  "name": "co-ty-phu",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "socket.io": "^4.8.4",
+    "three": "^0.160.0"
+  }
+}

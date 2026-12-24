@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cờ Tỷ Phú</title>
+<meta name="claude:search" content="Game cờ tỷ phú 3D, chơi với máy hoặc với bạn bè qua mã phòng. Có luật Nhanh và Cổ điển, mua đất, xây nhà, đấu giá, trao đổi. Người chơi có hồ sơ, xu, cửa hàng và tủ đồ cho nhân vật.">
+<meta name="description" content="Chơi cờ tỷ phú 3D online với bạn bè, đi một vòng từ Cà Mau tới Hà Nội">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10.500' fill='%23ffc63a' stroke='%233a1a22' stroke-width='2'/%3E%3Cpath d='M8.500 8.500h7v7h-7z' fill='%23fff7e0' stroke='%233a1a22' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600..900&family=Phudu:wght@600..900&display=swap">
+<link rel="stylesheet" href="public/style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","node:crypto":"./artifact/crypto.js"}}</script>
+<style>
+body:not([data-net=on]) :is(.join, #copy, label[for=code]) { display: none; }
+claude-share { display: contents; }
+</style>
+<script>window.GAME_URL = "https://claude.ai/artifact/HVPRerY9VUeWbRdZtQtY19"</script>
+</head>
+<body data-screen="wait">
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+          <symbol id="i-loa" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12.500 19V5L7.500 9.500zM16 9a4.500 4.500 0 0 1 0 6M18.500 6a8.500 8.500 0 0 1 0 12"/></symbol>
+      <symbol id="i-tat" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12.500 19V5L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></symbol>
+      <symbol id="i-nhac" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></symbol>
+      <symbol id="i-rong" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+      <symbol id="i-hep" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></symbol>
+      <symbol id="i-ra" viewBox="0 0 24 24"><path d="M10 4H5v16h5M9.500 12H21M17 8l4 4-4 4"/></symbol>
+      <symbol id="i-dong" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-xu" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc63a" stroke="#3a1a22" stroke-width="2.2"/><circle cx="12" cy="12" r="7" fill="none" stroke="#c98612" stroke-width="1.4"/><path d="M9.200 9.200h5.600v5.600H9.200z" fill="#fff7e0" stroke="#3a1a22" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <!-- Hình vẽ cho huy hiệu và các khối: tô màu sẵn, nét mực lấy từ style.css -->
+      <symbol id="v-tiem" viewBox="0 0 24 24"><path fill="#fffaf0" d="M4.5 10v10.5h15V10"/><path fill="#e2402f" d="M3 10l2-6.5h14L21 10a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path fill="#b9783f" d="M9.5 20.5v-5h5v5"/></symbol>
+      <symbol id="v-vuong" viewBox="0 0 24 24"><path fill="#ffc63a" d="M3 8.5l4.8 3.6L12 5.5l4.2 6.6L21 8.500 19 20H5z"/><path d="M5.6 16.2h12.8"/><circle cx="12" cy="4.2" r="1.7" fill="#e2402f"/></symbol>
+      <symbol id="v-may" viewBox="0 0 24 24"><path d="M12 7V4.5"/><circle cx="12" cy="3.3" r="1.6" fill="#e2402f"/><rect x="3.5" y="7" width="17" height="13.5" rx="4.5" fill="#a9d3e8"/><path stroke-width="3" d="M8.8 12.3v.6M15.2 12.3v.6"/><path d="M9.5 16.6h5"/></symbol>
+      <symbol id="v-nguoi" viewBox="0 0 24 24"><path fill="#2fa58f" d="M3.5 21c.4-4.8 3.8-7.2 8.5-7.2s8.1 2.4 8.5 7.2z"/><circle cx="12" cy="8" r="4.8" fill="#ffe0bd"/></symbol>
+      <symbol id="v-mat" viewBox="0 0 24 24"><path d="M3 9.5a13 13 0 0 1 18 0M6.8 13.4a7.8 7.8 0 0 1 10.4 0"/><circle cx="12" cy="18" r="1.6" fill="#3a1a22"/><path stroke="#d93226" stroke-width="2.8" d="M5 20.5L19 3.5"/></symbol>
+      <symbol id="v-tu" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5" fill="#d9d0e0"/><path d="M8.5 3.5v17M12 3.5v17M15.5 3.5v17"/></symbol>
+      <symbol id="v-xe" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="13" rx="3" fill="#2fb3a0"/><path fill="#e8fbff" d="M5.5 7.8h5v4h-5zM13.5 7.8h5v4h-5z"/><circle cx="7.5" cy="18" r="2.3" fill="#fffaf0"/><circle cx="16.5" cy="18" r="2.3" fill="#fffaf0"/></symbol>
+      <symbol id="v-giay" viewBox="0 0 24 24"><path fill="#fffaf0" d="M5 2.8h9.500L19 7.3V21.2H5z"/><path d="M8.5 8h4M8.5 11.5h7"/><circle cx="14.3" cy="16.6" r="2.4" fill="#e2402f"/></symbol>
+      <symbol id="v-den" viewBox="0 0 24 24"><path d="M12 2v3.5M12 18v4"/><ellipse cx="12" cy="11.8" rx="8.5" ry="6.5" fill="#e2402f"/><path d="M12 5.3c-3.8 3-3.8 10 0 13M12 5.3c3.8 3 3.8 10 0 13"/><path stroke="#ffc63a" stroke-width="2.6" d="M9 5.3h6M9 18.3h6"/></symbol>
+      <symbol id="v-gio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#fffaf0"/><path stroke="#d93226" stroke-width="2.4" d="M12 6.5V12"/><path stroke-width="2.4" d="M12 12l3.8 2.4"/></symbol>
+      <symbol id="v-cat" viewBox="0 0 24 24"><path fill="#e8fbff" d="M6 3h12c0 5-4 6.5-4 9s4 4 4 9H6c0-5 4-6.5 4-9S6 8 6 3z"/><path fill="#ffc63a" stroke="none" d="M8 6.8h8c-.9 1.7-3 3-4 4.4-1-1.4-3.1-2.7-4-4.4zM7.4 19.8c.5-2.3 3-3 4.6-4.6 1.6 1.6 4.1 2.3 4.6 4.6z"/><path stroke-width="2.6" d="M4.5 3h15M4.5 21h15"/></symbol>
+      <symbol id="v-vong" viewBox="0 0 24 24"><path stroke-width="5.6" d="M18.6 14.5A7.2 7.2 0 1 1 17 7"/><path stroke="#2fa58f" stroke-width="2.2" d="M18.6 14.5A7.2 7.2 0 1 1 17 7"/><path fill="#2fa58f" d="M20.5 3v7.2h-7.2z"/></symbol>
+      <symbol id="v-dat" viewBox="0 0 24 24"><path fill="#e2402f" d="M12 22s7.8-6.9 7.8-12.3a7.8 7.8 0 0 0-15.6 0C4.2 15.1 12 22 12 22z"/><circle cx="12" cy="9.7" r="2.9" fill="#fffaf0"/></symbol>
+      <symbol id="v-nha" viewBox="0 0 24 24"><path fill="#fffaf0" d="M5 11v9.8h14V11"/><path fill="#e2402f" d="M2.3 12.3L12 3.3l9.7 9z"/><path fill="#b9783f" d="M9.8 20.8v-5h4.4v5"/></symbol>
+      <symbol id="v-ks" viewBox="0 0 24 24"><path fill="#ffc63a" d="M5 21V8.5h14V21z"/><path fill="#e2402f" d="M2.8 8.5L6 3.2h12l3.2 5.3z"/><path stroke-width="2.6" d="M9 12.3h.01M15 12.3h.01M9 16.3h.01M15 16.3h.01"/><path d="M12 21v-4.5"/></symbol>
+      <symbol id="v-tien" viewBox="0 0 24 24"><rect x="1.8" y="5.5" width="20.4" height="13" rx="2.5" fill="#7fcf8a"/><circle cx="12" cy="12" r="3.2" fill="#fffaf0"/><path d="M5.7 9.2v.01M18.3 14.8v.01"/></symbol>
+      <symbol id="v-khoa" viewBox="0 0 24 24"><path d="M7.5 11V7.5a4.5 4.5 0 0 1 9 0V11"/><rect x="4.3" y="10.8" width="15.4" height="10.4" rx="3" fill="#ffc63a"/><path stroke-width="2.4" d="M12 14.8v2.4"/></symbol>
+      <symbol id="v-xx" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4.5" fill="#fffaf0"/><path stroke-width="3" d="M8 8h.01M16 8h.01M8 16h.01M16 16h.01"/><path stroke="#e2402f" stroke-width="3.8" d="M12 12h.01"/></symbol>
+      <symbol id="v-bua" viewBox="0 0 24 24"><path stroke-width="4.8" d="M11 11.5l-7 7"/><path stroke="#d99a52" stroke-width="1.8" d="M11 11.5l-7 7"/><path fill="#b9783f" d="M10.6 2.8l8.6 8.6-4.4 4.4-8.6-8.6z"/><path stroke-width="2.6" d="M13 21h8.5"/></symbol>
+      <symbol id="v-doi" viewBox="0 0 24 24"><path fill="#2fa58f" d="M2.5 5.8h10.8V2.6l7 4.9-7 4.9V9.2H2.5z"/><path fill="#ffc63a" d="M21.5 14.8H10.7v-3.2l-7 4.9 7 4.9v-3.2h10.8z"/></symbol>
+      <symbol id="v-cup" viewBox="0 0 24 24"><path d="M7 5H3.3c0 4 1.500 6.2 4.2 6.2M17 5h3.7c0 4-1.500 6.2-4.2 6.2"/><path fill="#ffc63a" d="M6.5 2.8h11v7a5.5 5.5 0 0 1-11 0z"/><path d="M12 15.3v3"/><path fill="#e2402f" d="M7.3 21.3l1.2-3.5h7l1.2 3.5z"/></symbol>
+      <symbol id="v-qua" viewBox="0 0 24 24"><path fill="#e2402f" d="M4 11h16v10H4z"/><path fill="#ff6a4d" d="M2.5 7h19v4.2h-19z"/><path fill="#ffc63a" d="M10 7h4v14h-4z"/><path fill="#ffc63a" d="M12 7C8.5 7.2 5.8 5.6 7 3.6S11.5 4 12 7c.5-3 3.8-5.4 5-3.4S15.5 7.2 12 7z"/></symbol>
+      <symbol id="v-set" viewBox="0 0 24 24"><path fill="#ffc63a" d="M13.8 2L4.3 13.7h6L9.2 22l10.5-12.5h-6.5z"/></symbol>
+      <symbol id="v-cuon" viewBox="0 0 24 24"><path fill="#fffaf0" d="M12 6C9.5 4 6 3.7 2.3 4.5v14.2C6 18 9.5 18.2 12 20.2c2.5-2 6-2.2 9.7-1.5V4.5C18 3.7 14.5 4 12 6z"/><path d="M12 6v14M5.5 9c1.3-.1 2.4 0 3.5.5M5.5 12.8c1.3-.1 2.4 0 3.5.5M18.5 9c-1.3-.1-2.4 0-3.5.5M18.5 12.8c-1.3-.1-2.4 0-3.5.5"/></symbol>
+      <symbol id="v-link" viewBox="0 0 24 24"><path stroke-width="5.4" d="M10 14a4.3 4.3 0 0 0 6.3.4l3-3a4.3 4.3 0 0 0-6.2-6.2l-1.500 1.500M14 10a4.3 4.3 0 0 0-6.3-.4l-3 3a4.3 4.3 0 0 0 6.2 6.2l1.500-1.500"/><path stroke="#ffc63a" stroke-width="2" d="M10 14a4.3 4.3 0 0 0 6.3.4l3-3a4.3 4.3 0 0 0-6.2-6.2l-1.500 1.500M14 10a4.3 4.3 0 0 0-6.3-.4l-3 3a4.3 4.3 0 0 0 6.2 6.2l1.500-1.500"/></symbol>
+      <symbol id="v-them" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#58d07a"/><path stroke-width="2.8" d="M12 7.5v9M7.5 12h9"/></symbol>
+      <symbol id="v-bot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#ff9a86"/><path stroke-width="2.8" d="M7.5 12h9"/></symbol>
+      <symbol id="v-dung" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#58d07a"/><path stroke-width="2.8" d="M7.3 12.5l3.2 3.2 6.2-6.7"/></symbol>
+      <symbol id="v-ao" viewBox="0 0 24 24"><path fill="#e2402f" d="M8.3 3.5L2.5 6.7l2 5.3 2.7-1V21h9.6V11l2.7 1 2-5.3-5.8-3.2c-.6 1.9-2 2.7-3.7 2.7S8.9 5.4 8.3 3.5z"/><path stroke="#ffc63a" d="M9.5 17.5h5"/></symbol>
+      <symbol id="v-nuoc" viewBox="0 0 24 24"><path fill="#4fb8e6" d="M12 2.5S4.8 10.5 4.8 15a7.2 7.2 0 0 0 14.4 0c0-4.5-7.2-12.5-7.2-12.5z"/><path stroke="#fffaf0" d="M8.3 15.2c.2 1.5 1 2.5 2.3 3"/></symbol>
+      <symbol id="v-tau" viewBox="0 0 24 24"><path fill="#fffaf0" d="M1.800 17V9.500C1.800 6.500 5 5 9.500 5c7 0 12.700 5 12.700 9 0 2-1.500 3-3.700 3z"/><path fill="#2f7fe0" d="M1.800 13h20.300c.2 2.500-1.300 4-3.600 4H1.800z"/><path fill="#cfeefa" d="M13.500 6.200c3 1.100 5 2.600 6.200 4.600h-6.200z"/><path d="M5 9.500h4M1.500 20.500h21"/></symbol>
+      <symbol id="v-tui" viewBox="0 0 24 24"><path fill="#c98a4e" d="M8.500 8.500C4 11 2.500 21 6 21h12c3.500 0 2-10-2.500-12.500z"/><path fill="#e0b06a" d="M8.500 8.500L7 3.500h10l-1.500 5z"/><path stroke="#e2402f" stroke-width="2.600" d="M8.300 8.500h7.400"/><circle cx="12" cy="15" r="3.200" fill="#ffc63a"/></symbol>
+      <symbol id="v-dau" viewBox="0 0 24 24"><rect x="4" y="2.500" width="16" height="19" rx="2.500" fill="#2f7fe0"/><circle cx="12" cy="10" r="4.300" fill="#cfeefa"/><path stroke-width="1.500" d="M7.700 10h8.600M12 5.700c-2.600 2.600-2.600 6 0 8.600 2.600-2.600 2.600-6 0-8.600z"/><path stroke="#ffc63a" d="M9 18h6"/></symbol>
+      <symbol id="v-nui" viewBox="0 0 24 24"><circle cx="17.5" cy="5.8" r="2.8" fill="#ffc63a"/><path fill="#4aa867" d="M1.8 20.5L9 7l4.2 7.2 2.5-3.7 6.5 10z"/><path fill="#fffaf0" d="M9 7l-2.3 4.3L9 12.5l2.2-1.7z"/></symbol>
+      <symbol id="v-thue" viewBox="0 0 24 24"><path fill="#fffaf0" d="M5 2.8h14v18.4l-2.3-1.8-2.4 1.8-2.3-1.8-2.3 1.8-2.4-1.8L5 21.2z"/><path d="M8.5 7.8h7M8.5 11.3h7"/><path stroke="#d93226" d="M8.5 14.8h4"/></symbol>
+      <symbol id="v-co" viewBox="0 0 24 24"><path stroke-width="2.6" d="M5.5 22V3"/><path fill="#e2402f" d="M5.5 3.8h14L16 8.2l3.5 4.6h-14z"/></symbol>
+      <symbol id="v-vo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#cdbfae"/><path stroke-width="2.2" d="M12.5 2.6l-2.7 5.2 4.4 3.7-4.2 4.3 2 5.6"/></symbol>
+      <symbol id="v-sao" viewBox="0 0 24 24"><path fill="#ffc63a" d="M12 2.3l3 6.1 6.7 1-4.9 4.7 1.2 6.7-6-3.2-6 3.2 1.2-6.7-4.9-4.700 6.7-1z"/></symbol>
+      <symbol id="v-non" viewBox="0 0 24 24"><path fill="#f3dc9b" d="M12 3.5L22 17c-3 1.9-6.5 2.7-10 2.7S5 18.900 2 17z"/><path stroke-width="1.5" d="M8 9.3c2.3 1 5.7 1 8 0M5 13.3c4 1.8 10 1.8 14 0"/></symbol>
+      <symbol id="v-chat" viewBox="0 0 24 24"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v8.500a1.500 1.500 0 0 1-1.500 1.500h-8.500L7 21v-4H4a1.500 1.500 0 0 1-1.500-1.500V7A1.500 1.500 0 0 1 4 5.500Z" fill="#7fd3c4"/><path d="M7.500 9.700h9M7.500 12.900h5.500"/></symbol>
+      <symbol id="v-bay" viewBox="0 0 24 24"><path d="M2.800 11.300 21 3.200l-5.300 17.300-4.500-6.700Z" fill="#fffaf0"/><path d="M11.200 13.800 21 3.200"/></symbol>
+      <symbol id="v-gui" viewBox="0 0 24 24"><path d="M8.5 7.5V5.6a3.5 3.5 0 0 1 7 0v1.9"/><rect x="4.5" y="7" width="15" height="14" rx="4.5" fill="#d99a52"/><rect x="8" y="12.5" width="8" height="5.5" rx="1.8" fill="#e2402f"/></symbol>
+      <symbol id="v-lap" viewBox="0 0 24 24"><path fill="#ffc63a" d="M10 2.5l2 5.7 5.7 2-5.7 2-2 5.7-2-5.7-5.7-2 5.7-2z"/><path fill="#ff8fb5" d="M18.3 13.5l1.2 3 3 1.2-3 1.2-1.2 3-1.2-3-3-1.200 3-1.2z"/></symbol>
+      <symbol id="v-lixi" viewBox="0 0 24 24"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5" fill="#e2402f"/><path d="M4.5 5.5c3.5 4.5 11.5 4.5 15 0"/><circle cx="12" cy="14" r="3.2" fill="#ffc63a"/></symbol>
+      <symbol id="v-hoi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#f6a51a"/><path stroke-width="2.6" d="M9 9.300a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1.1-1.3 1.9M12 17.2v.01"/></symbol>
+      <symbol id="v-vao" viewBox="0 0 24 24"><path fill="#b9783f" d="M13 3h7v18h-7z"/><path stroke-width="2.6" d="M2.5 12h8.5M7.5 8.3l3.7 3.7-3.7 3.7"/></symbol>
+      <symbol id="v-mai" viewBox="0 0 24 24"><circle cx="12" cy="6" r="4.8" fill="#ffc63a"/><circle cx="17.7" cy="10.1" r="4.8" fill="#ffc63a"/><circle cx="15.5" cy="16.9" r="4.8" fill="#ffc63a"/><circle cx="8.5" cy="16.9" r="4.8" fill="#ffc63a"/><circle cx="6.3" cy="10.1" r="4.8" fill="#ffc63a"/><circle cx="12" cy="12" r="7" fill="#ffc63a" stroke="none"/><circle cx="12" cy="12" r="5.6" fill="#fff0b3" stroke="none"/></symbol>
+      <!-- Cảnh trời ở sảnh -->
+      <symbol id="s-may" viewBox="0 0 250 80"><path fill="#fff" d="M0 60Q4 40 34 42Q42 14 78 20Q96-8 136 2Q170 8 174 34Q206 26 216 48Q240 46 246 60Z"/><path fill="#fff" opacity=".7" d="M40 68h150q-4 8-14 8H54q-10 0-14-8z"/></symbol>
+      <g id="s-den" stroke="#3a1a22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M0 0V16"/><path style="fill:var(--d)" d="M-12 22C-40 30-46 56-32 72Q-24 82-12 86H12Q24 82 32 72C46 56 40 30 12 22Z"/><path stroke="none" fill="#fff" opacity=".35" d="M-16 29C-32 36-36 52-28 66C-26 50-24 40-16 29Z"/><path stroke-width="1.8" opacity=".55" d="M-7 23C-20 40-20 68-7 85M7 23C20 40 20 68 7 85"/><path fill="#ffc63a" d="M-13 15H13V23H-13ZM-12 85H12V92H-12Z"/><path stroke="#c8402f" d="M0 94V106M-6 108L-8 126M0 108V130M6 108L8 126"/><circle cy="106" r="4.500" fill="#ffc63a"/></g>
+      <symbol id="i-them" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-may" viewBox="0 0 24 24"><path d="M5 9h14v10H5zM12 9V5M9 13.500v1.500M15 13.500v1.500M2.500 12.500v3M21.500 12.500v3"/><circle cx="12" cy="4" r="1.200"/></symbol>
+      <symbol id="i-cua" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M3 12h11.500M10.500 8l4 4-4 4"/></symbol>
+      <symbol id="i-sao" viewBox="-50 -50 100 100"><g id="tia"><path d="M0-48 7-20 0-13-7-20z"/><path d="M0-48 7-20 0-13-7-20z" transform="rotate(51.430)"/><path d="M0-48 7-20 0-13-7-20z" transform="rotate(102.860)"/><path d="M0-48 7-20 0-13-7-20z" transform="rotate(154.290)"/><path d="M0-48 7-20 0-13-7-20z" transform="rotate(205.710)"/><path d="M0-48 7-20 0-13-7-20z" transform="rotate(257.140)"/><path d="M0-48 7-20 0-13-7-20z" transform="rotate(308.570)"/></g><use href="#tia" transform="rotate(25.710) scale(.8)"/><circle r="12"/></symbol>
+  </defs>
+</svg>
+
+<div id="sky" aria-hidden="true">
+  <i class="rays"></i>
+  <svg class="cloud" viewBox="0 0 250 80"><use href="#s-may"></use></svg>
+  <svg class="cloud" viewBox="0 0 250 80"><use href="#s-may"></use></svg>
+  <svg class="string" viewBox="0 0 760 230">
+    <path d="M-10-6Q190 118 380 104T770-6"/>
+    <g style="--d:#ffb52e" transform="translate(96 48) scale(.8)"><use href="#s-den"></use></g>
+    <g style="--d:#e2402f" transform="translate(236 95)"><use href="#s-den"></use></g>
+    <g style="--d:#2fa58f" transform="translate(388 104) scale(.82)"><use href="#s-den"></use></g>
+    <g style="--d:#e2402f" transform="translate(530 84) scale(.94)"><use href="#s-den"></use></g>
+    <g style="--d:#f07a9c" transform="translate(660 44) scale(.74)"><use href="#s-den"></use></g>
+  </svg>
+</div>
+<canvas id="world" aria-hidden="true"></canvas>
+<div id="pops" aria-hidden="true"></div>
+<div id="cardPop" aria-hidden="true"></div>
+<div id="stepsLeft" aria-hidden="true" hidden></div>
+
+<header id="top">
+  <button id="leave" class="ic" type="button" aria-label="Rời ván"><svg><use href="#i-ra"></use></svg></button>
+  <button id="openMe" type="button"><span class="face"><img id="meFace" alt=""></span><span class="tag"><strong id="meName"></strong><span id="meLevel"></span></span><i id="meGift" hidden></i></button>
+  <div id="meta"></div>
+  <button id="openShop" type="button"><svg aria-hidden="true"><use href="#v-tiem"></use></svg><span class="long">Cửa hàng</span><span id="purse"></span></button>
+  <button id="music" class="ic" type="button" aria-label="Nhạc nền"><svg><use href="#i-nhac"></use></svg></button>
+  <button id="sound" class="ic" type="button" aria-label="Âm thanh"><svg><use href="#i-loa"></use></svg></button>
+  <button id="full" class="ic" type="button" aria-label="Toàn màn hình" aria-pressed="false" hidden><svg><use href="#i-rong"></use></svg></button>
+</header>
+
+<main id="home">
+  <h1 id="logo" aria-label="Cờ Tỷ Phú"></h1>
+  <form id="homeForm">
+    <div class="field"><svg aria-hidden="true"><use href="#v-nguoi"></use></svg><label for="name">Tên của bạn</label><input id="name" maxlength="14" autocomplete="nickname" required></div>
+    <button id="create" value="create"></button>
+    <button id="solo" value="solo"></button>
+    <div class="field join"><svg aria-hidden="true"><use href="#v-vao"></use></svg><label for="code">Mã phòng</label><input id="code" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters"><button id="join" value="join">Vào phòng</button></div>
+  </form>
+</main>
+
+<main id="lobby">
+  <div class="panel">
+    <header><h2>Phòng <span id="lobbyCode"></span></h2><claude-share hidden><button id="share" type="button">Cho bạn vào trang</button></claude-share><button id="copy" type="button"><svg aria-hidden="true"><use href="#v-link"></use></svg>Chép link mời</button></header>
+    <section class="seats"><h3><svg aria-hidden="true"><use href="#v-nguoi"></use></svg>Người chơi<span id="lobbyCount"></span></h3><ul id="lobbyPlayers"></ul></section>
+    <section><h3><svg aria-hidden="true"><use href="#v-nui"></use></svg>Bản đồ</h3><div id="maps"></div><div id="mapTrick" class="say" aria-live="polite"></div><h3><svg aria-hidden="true"><use href="#v-cuon"></use></svg>Luật ván chơi</h3><div id="settings"></div></section>
+    <footer id="lobbyActions"></footer>
+  </div>
+</main>
+
+<main id="game">
+  <div id="cells" aria-label="Bàn cờ"></div>
+  <ul id="players"></ul>
+  <section id="mine"></section>
+  <section id="talk" aria-label="Tổng quan và chat">
+    <div class="seg">
+      <button id="tabLog" type="button" aria-pressed="true"><svg aria-hidden="true"><use href="#v-cuon"></use></svg>Tổng quan</button>
+      <button id="tabChat" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#v-chat"></use></svg>Chat<b id="unread" hidden></b></button>
+    </div>
+    <ol id="log" aria-live="polite"></ol>
+    <div id="chat" hidden>
+      <ol id="chatList" aria-live="polite"></ol>
+      <div id="quick"></div>
+      <form id="chatForm"><input id="chatText" maxlength="100" autocomplete="off" enterkeyhint="send" placeholder="Nhắn tin" aria-label="Lời nhắn cho cả phòng"><button class="primary" aria-label="Gửi"><svg aria-hidden="true"><use href="#v-bay"></use></svg></button></form>
+    </div>
+  </section>
+  <div id="side">
+    <div id="trades"></div>
+    <section id="act" tabindex="-1" aria-label="Lượt chơi"></section>
+  </div>
+</main>
+
+<dialog id="cell" tabindex="-1"></dialog>
+<dialog id="shop" aria-label="Cửa hàng và tủ đồ">
+  <header><div id="shopMode" class="seg"></div><span id="shopCoins"></span><button class="ic shut-it" type="button" aria-label="Đóng"><svg><use href="#i-dong"></use></svg></button></header>
+  <div class="fit"><canvas id="model" aria-hidden="true"></canvas><p><span class="tem"><svg aria-hidden="true"><use href="#v-vong"></use></svg><span>Kéo để xoay</span></span></p></div>
+  <div class="shelf">
+    <div id="slots" class="seg"></div>
+    <div id="goods" class="scroll"></div>
+    <footer><div id="itemInfo" aria-live="polite"></div><button id="take" class="primary" type="button"></button></footer>
+  </div>
+</dialog>
+<dialog id="profile" aria-label="Hồ sơ">
+  <header><div id="who"></div><button class="ic shut-it" type="button" aria-label="Đóng"><svg><use href="#i-dong"></use></svg></button></header>
+  <div id="stats"></div>
+  <div class="tabs"><div id="pages" class="seg"></div><button id="wardrobe" type="button"><svg aria-hidden="true"><use href="#v-ao"></use></svg>Mở tủ đồ</button></div>
+  <div id="page" class="scroll"></div>
+</dialog>
+<div id="toast" role="status"></div>
+<div id="load"><p>Đang dựng bàn cờ</p></div>
+<script type="module" src="public/intro.js"></script>
+<script type="module" src="artifact/net.js"></script>
+<script type="module" src="public/client.js"></script>
+</body>
+</html>
