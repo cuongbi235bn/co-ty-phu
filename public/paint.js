@@ -3,11 +3,11 @@ import { BOARD, boardOf, squareName } from './board.js';
 
 export const TEAM = ['#e2402f', '#2f7fe0', '#f6a51a', '#2c9f58'];
 export const GROUP = ['#9c5a33', '#55bde6', '#ea5c9f', '#f28a22', '#dc3b34', '#f6c51d', '#2f9f59', '#4b55c9'];
-export const INK = '#3a1a22', GOLD = '#ffc63a', PAPER = '#fff8e6';
+export const INK = '#3a1a22', GOLD = '#ffc63a', PAPER = '#fff8e6', EDGE = '#a89c92'; // EDGE: viền ô chưa có chủ, xám trung tính để không lẫn với màu người chơi nào
 const TAU = Math.PI * 2;
 
 /* Vị trí ô: ô 0 ở góc dưới bên phải, đi theo chiều kim đồng hồ */
-export const W = 1.9, L = 3.3, HALF = L + 4.5 * W;
+export const W = 1.9, L = 3.3, HALF = L + 4.5 * W, MAT = 15.5; // MAT: nửa cạnh tấm trải, bàn cờ che tới 12.9 nên chỉ lộ vành ngoài
 const side = i => Math.floor(i / 10);
 export const INWARD = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 export function center(i) {
@@ -22,13 +22,13 @@ export function squareAt(x, z) {
   });
 }
 /* Bố cục một ô: cảnh có công trình, dải màu của bộ, rồi tên và giá. Ô dọc xếp từ trên xuống, ô ngang xếp từ phía sa bàn ra ngoài.
-   plot và strip là [x, z, rộng, sâu]; stand là chỗ quân cờ đứng, price là chỗ ghi giá và đặt huy hiệu chủ đất. */
+   plot và strip là [x, z, rộng, sâu]; stand là chỗ quân cờ đứng, price là chỗ ghi giá. */
 export const isFlat = i => i % 10 > 0 && side(i) % 2 === 1;
 export function layout(i) {
-  const [x, z] = center(i), dir = INWARD[side(i)][0], out = x - dir * 0.86;
+  const [x, z] = center(i), dir = INWARD[side(i)][0], out = x - dir * 0.89;
   return isFlat(i)
-    ? { plot: [x + dir * 0.78, z, 1.5, 1.66], strip: [x - dir * 0.08, z, 0.22, 1.66], text: [out, z - 0.24, 1.24], price: [out, z + 0.56], stand: [out, z - 0.04] }
-    : { plot: [x, z - 0.8, 1.66, 1.46], strip: [x, z + 0.05, 1.66, 0.24], text: [x, z + 0.56, 1.52], price: [x, z + 1.28], stand: [x, z + 0.62] };
+    ? { plot: [x + dir * 0.78, z, 1.5, 1.66], strip: [x - dir * 0.08, z, 0.22, 1.66], text: [out, z - 0.22, 1.22], price: [out, z + 0.6], stand: [out, z - 0.04] }
+    : { plot: [x, z - 0.78, 1.66, 1.5], strip: [x, z + 0.09, 1.66, 0.24], text: [x, z + 0.72, 1.6], price: [x, z + 1.38], stand: [x, z + 0.62] };
 }
 
 /* Nét cơ bản */
@@ -111,7 +111,7 @@ const LAND = {
   doi: ['#f59e5b', '#ffe9b4', '#5f9f74', '#d79a62'], pho: ['#ffb765', '#fff0c6', '#d98e63', '#ead9b2'],
   tuyet: ['#86bfea', '#f3f9ff', '#a4bfda', '#eef6fc'], samac: ['#ffab57', '#fff0c2', '#d99a5e', '#ecc987'], co: ['#83c3ea', '#f6fae2', '#5fa565', '#8fcb6b'],
 };
-function scene(c, land, w, h, img) {
+function scene(c, land, w, h) {
   const [top, low, far, soil] = LAND[land], g = c.createLinearGradient(0, -h / 2, 0, h * 0.2), line = h * 0.16;
   g.addColorStop(0, top); g.addColorStop(1, low);
   c.fillStyle = g; c.fillRect(-w / 2, -h / 2, w, h);
@@ -122,7 +122,12 @@ function scene(c, land, w, h, img) {
   path(c, `M${-w / 2} ${line}q${w / 4}-.08 ${w / 2} 0t${w / 2} 0V${h / 2}H${-w / 2}z`, soil, 0.025, 'rgba(58,26,34,.4)');
   if (land === 'nuoc') path(c, `M-.6 .34h.24M-.05 .46h.22M.36 .3h.22`, null, 0.03, '#d8f6f4');
   if (land === 'nui' || land === 'doi') path(c, 'M-.6 .4l-.04-.08M-.6 .4l.04-.09M.5 .46l-.04-.08M.5 .46l.04-.09M.1 .52l-.04-.08M.1 .52l.04-.09', null, 0.025, '#5f8f46');
-  if (img) { const s = 1.7; c.drawImage(img, -s / 2, -s / 2, s, s); }
+}
+// Thành phố chưa xây chỉ là nét ký họa chì trên giấy, để nhà 3D và màu chủ đất nổi lên. luminosity lấy sáng tối của ảnh, bỏ hết màu
+function sketch(c, img, w, h) {
+  c.fillStyle = '#efe5d0'; c.fillRect(-w / 2, -h / 2, w, h);
+  c.globalCompositeOperation = 'luminosity'; c.globalAlpha = 0.34; // nằm trong save và restore của paintTile
+  c.drawImage(img, -0.85, -0.85, 1.7, 1.7);
 }
 // Ô thẻ và ô thuế: nắng quay sau một hình lớn
 function poster(c, pic, w, h, [deep, light]) {
@@ -150,7 +155,7 @@ function paintTile(c, i, settings, look) {
   }
   const { plot: [px, pz, pw, ph], strip: [sx, sz, sw, sh], text: [tx, tz, max], price } = layout(i), flat = isFlat(i), cost = s.price ?? s.amount;
   c.save(); c.translate(px, pz); c.beginPath(); c.rect(-pw / 2, -ph / 2, pw, ph); c.clip();
-  if (s.price) scene(c, look(i).land, pw, ph, look(i).img); else poster(c, POSTER[s.deck ?? s.type][0], pw, ph, POSTER[s.deck ?? s.type][1]);
+  if (s.type === 'city') sketch(c, look(i).img, pw, ph); else if (s.price) scene(c, look(i).land, pw, ph); else poster(c, POSTER[s.deck ?? s.type][0], pw, ph, POSTER[s.deck ?? s.type][1]);
   c.restore();
   // dải màu của bộ có hoa văn miền, kẻ mực hai bên
   c.save(); c.translate(sx, sz); if (flat) c.rotate(Math.PI / 2);
@@ -162,8 +167,8 @@ function paintTile(c, i, settings, look) {
   if (flat) for (const k of [-1, 1]) c.fillRect(sx + k * sw / 2 - 0.02, sz - sh / 2, 0.04, sh); else for (const k of [-1, 1]) c.fillRect(sx - sw / 2, sz + k * sh / 2 - 0.02, sw, 0.04);
   // tên hai dòng, chữ ngắn thì một dòng
   const words = name.split(' '), lines = words.length < 2 || (!flat && name.length < 8 && s.type !== 'city') ? [name] : [words[0], words.slice(1).join(' ')], y = tz + (cost ? 0 : 0.24);
-  lines.forEach((t, n) => text(c, t, tx, y + (n - (lines.length - 1) / 2) * 0.42, lines.length > 1 ? 0.46 : 0.56, INK, max));
-  if (cost) text(c, cost, price[0], price[1], 0.4, '#a8502b');
+  lines.forEach((t, n) => text(c, t, tx, y + (n - (lines.length - 1) / 2) * 0.48, lines.length > 1 ? 0.5 : 0.62, INK, max));
+  if (cost) text(c, cost, price[0], price[1], 0.34, '#a8502b');
 }
 
 /* Sa bàn giữa: ruộng bậc thang ở trên, sông chảy hình chữ S, đồng bằng ở dưới */
@@ -181,7 +186,7 @@ export function river(c, grow, color, pts = RIVER) {
     c.lineWidth = 0.9 + 2.3 * (i / n) ** 1.7 + grow; c.stroke();
   }
 }
-function seeded(seed) { return () => ((seed = Math.imul(1664525, seed) + 1013904223 | 0) >>> 0) / 4294967296; }
+export function seeded(seed) { return () => ((seed = Math.imul(1664525, seed) + 1013904223 | 0) >>> 0) / 4294967296; }
 
 // Đồng cỏ có hoa làm nền sa bàn, chừa khay xúc xắc và dòng nước
 export function meadow(c, greens, seed, water, blooms, n = 260) {
@@ -240,6 +245,27 @@ export function paintBoard(canvas, settings, look, ground) { // look(ô): vùng 
   BOARD.forEach((_, i) => paintTile(c, i, settings, look));
 }
 
+/* Tấm trải dưới bàn cờ */
+export function paintRug(canvas, draw) {
+  canvas.width = 2048; // đặt lại cỡ thì nét vẽ của bản đồ trước mất sạch
+  const c = canvas.getContext('2d'), k = 1024 / MAT;
+  c.setTransform(k, 0, 0, k, 1024, 1024); c.lineJoin = 'round';
+  draw(c);
+}
+export function paintMat(c) { // chiếu cói, hoa văn quả trám dọc bốn cạnh
+  const w = 1024;
+  c.scale(2 * MAT / w, 2 * MAT / w); c.translate(-w / 2, -w / 2); c.lineJoin = 'miter';
+  c.fillStyle = '#f0dca2'; c.fillRect(0, 0, w, w);
+  c.fillStyle = '#dcc07c'; for (let i = 0; i < w; i += 8) c.fillRect(0, i, w, 2);
+  const band = (at, thick, color) => { c.strokeStyle = color; c.lineWidth = thick; c.strokeRect(at, at, w - 2 * at, w - 2 * at); };
+  band(5, 10, INK); band(24, 22, '#c8402f'); band(66, 5, '#c8402f');
+  c.fillStyle = '#2f8a63';
+  for (let k = 0; k < 4; k++) {
+    for (let x = 51; x < w - 50; x += 21.95) { c.beginPath(); c.moveTo(x, 40); c.lineTo(x + 8, 50); c.lineTo(x, 60); c.lineTo(x - 8, 50); c.fill(); }
+    c.translate(w, 0); c.rotate(Math.PI / 2);
+  }
+}
+
 /* Mặt trống đồng làm khay đổ xúc xắc */
 export function paintDrum(c, w) {
   c.translate(w / 2, w / 2); c.scale(w / 2, w / 2);
@@ -260,7 +286,25 @@ export function paintDrum(c, w) {
 }
 
 const PIPS = { 1: [[0.5, 0.5]], 2: [[0.27, 0.27], [0.73, 0.73]], 3: [[0.25, 0.25], [0.5, 0.5], [0.75, 0.75]], 4: [[0.28, 0.28], [0.72, 0.28], [0.28, 0.72], [0.72, 0.72]], 5: [[0.26, 0.26], [0.74, 0.26], [0.5, 0.5], [0.26, 0.74], [0.74, 0.74]], 6: [[0.28, 0.24], [0.72, 0.24], [0.28, 0.5], [0.72, 0.5], [0.28, 0.76], [0.72, 0.76]] };
-export function paintDie(c, w, n, { face, pip, one }) {
+// Hoa văn mặt xúc xắc, vẽ trên lưới 24 x 24
+const DIE_FACE = {
+  song: c => { for (let y = 5; y >= 0; y--) for (let x = -1; x < 5; x++) for (const [r, k] of [[4, '#5c8bd6'], [3.5, '#2450a4'], [2.2, '#3f6dc0'], [1.7, '#1d3f8a']]) dot(c, x * 6 + (y % 2 ? 6 : 3), 27 - y * 4.6, r, k); },
+  soc: c => { c.globalAlpha = 0.62; for (const p of [2, 14]) { c.fillStyle = '#174a35'; c.fillRect(p, 0, 7, 24); c.fillRect(0, p, 24, 7); } c.globalAlpha = 1; path(c, 'M5.500 0v24M17.500 0v24M0 5.500h24M0 17.500h24', null, 0.6, '#ffd257'); path(c, 'M11.500 0v24M0 11.500h24', null, 0.5, '#fff6dc'); },
+  dat: c => { path(c, 'M0 8h24M0 16h24M12 0v24M5 0q-4 12 0 24M19 0q4 12 0 24', null, 0.45, '#8fd2f5'); path(c, 'M2 3c4-3 8-1 9 1s-2 3-2 5-3 4-4 2-4-2-4-5zM14 9c3-3 7-2 8 1s-1 4-2 7-3 5-4 2-1-3-2-5-1-4 0-5zM4 17c2-1 5 0 5 2s-2 4-4 3-3-4-1-5z', '#6cc05e', 0.5, '#2f7f4a'); },
+  mua: c => ['#ff9db8', '#8fdccb', '#c0a9f2'].forEach((k, i) => { for (const p of [-24, 0, 24]) path(c, `M${p + i * 6} 0h6l24 24h-6z`, k); }),
+};
+// Hình thay cho chấm tròn, bán kính 1
+const DIE_PIP = {
+  dao: (c, k) => { around(c, 5, () => path(c, 'M0 0C-.75-.3-.62-1-.18-1.050L0-.86 .18-1.050C.62-1 .75-.3 0 0z', k)); around(c, 5, () => path(c, 'M0 0V-.42', null, 0.07, '#fff')); dot(c, 0, 0, 0.17, '#ffd34f'); },
+  hong: (c, k) => { around(c, 5, () => dot(c, 0, -0.62, 0.44, k, 0.07, '#ffd9a0')); c.rotate(TAU / 10); around(c, 5, () => dot(c, 0, -0.34, 0.27, '#fff6ea')); dot(c, 0, 0, 0.2, '#ffd34f'); },
+  sao: (c, k) => { c.lineJoin = 'round'; path(c, 'M0-1.150L.31-.43 1.090-.355.5.165.675.93 0 .53-.675.93-.5.165-1.090-.355-.31-.43z', k, 0.2, k); },
+};
+export function paintDie(c, w, n, { face, pip, one, nen, cham }) {
   c.fillStyle = face; c.fillRect(0, 0, w, w);
-  for (const [x, y] of PIPS[n]) dot(c, x * w, y * w, w * (n === 1 ? 0.17 : 0.1), n === 1 || n === 4 ? one : pip);
+  if (nen) at(c, 0, 0, w / 24, () => DIE_FACE[nen](c));
+  for (const [x, y] of PIPS[n]) {
+    const color = n === 1 || n === 4 ? one : pip;
+    if (cham) at(c, x * w, y * w, w * (n === 1 ? 0.22 : 0.115), () => DIE_PIP[cham](c, color));
+    else dot(c, x * w, y * w, w * (n === 1 ? 0.17 : 0.1), color, nen && w * 0.022); // nền có hoa văn thì chấm phải có viền mới đếm được
+  }
 }

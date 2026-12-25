@@ -33,6 +33,7 @@ export const REGIONS = MAPS.viet.regions;
 const BOARDS = Object.fromEntries(Object.entries(MAPS).map(([id, m]) => [id, BOARD.map((s, i) => { const q = { ...s, ...m.squares[i] }; return { ...q, area: m.regions[q.region] }; })]));
 export const mapOf = settings => settings?.map ?? 'viet'; // ván lưu từ trước khi có nhiều bản đồ thì không có map
 export const boardOf = settings => BOARDS[mapOf(settings)];
+export const trickOf = settings => (settings.trick === false ? null : mapOf(settings)); // bản đồ có trò riêng đang bật; ván lưu từ trước khi có nút tắt thì không có trick
 export const JAIL = 10;
 export const JAIL_FEE = 50;
 export const GO_MONEY = 200;
@@ -100,20 +101,22 @@ export const CARDS = {
 const yesNo = [[true, 'Bật'], [false, 'Tắt']];
 export const SETTINGS = {
   map: { label: 'Bản đồ', opts: Object.entries(MAPS).map(([id, m]) => [id, m.name]) },
+  trick: { opts: yesNo }, // tên và lời giới thiệu lấy theo bản đồ, ở MAPS[...].trick
   build: { label: 'Xây nhà', opts: [['land', 'Khi ghé đất mình'], ['set', 'Khi đủ bộ màu']] },
   minutes: { label: 'Thời gian ván', opts: [[0, 'Không giới hạn'], [25, '25 phút'], [45, '45 phút'], [90, '90 phút']] },
   rounds: { label: 'Số vòng', opts: [[0, 'Không giới hạn'], [20, '20 vòng'], [30, '30 vòng'], [50, '50 vòng']] },
   turn: { label: 'Giờ mỗi lượt', opts: [[20, '20 giây'], [30, '30 giây'], [45, '45 giây'], [90, '90 giây']] },
-  cash: { label: 'Tiền ban đầu', opts: [[1000, '1.000 tr'], [1500, '1.500 tr'], [2000, '2.000 tr'], [3000, '3.000 tr']] },
+  cash: { label: 'Tiền ban đầu', opts: Array.from({ length: 19 }, (_, i) => 1000 + i * 500).map(n => [n, `${n.toLocaleString('vi-VN')} tr`]) },
   special: { label: 'Thắng nhanh', hint: 'Đủ 3 bộ màu, đủ 4 điểm du lịch, hoặc đủ thành phố một cạnh', opts: yesNo },
   festival: { label: 'Lễ hội và Bến xe', hint: 'Thay cho ô Nghỉ mát và Vào tù', opts: yesNo },
   auction: { label: 'Đấu giá', hint: 'Đất không ai mua sẽ được đem đấu giá', opts: yesNo },
   trade: { label: 'Trao đổi', hint: 'Đổi đất và tiền giữa người chơi', opts: yesNo },
+  takeover: { label: 'Mua lại đất', hint: 'Trả tiền thuê xong được mua luôn thành phố đó với giá gấp đôi, trừ khi đã có biểu tượng', opts: yesNo },
   mortgage: { label: 'Cầm cố', hint: 'Cầm đất lấy tiền rồi chuộc lại', opts: yesNo },
 };
 export const PRESETS = {
-  nhanh: { name: 'Nhanh', build: 'land', minutes: 25, rounds: 30, turn: 30, cash: 1500, special: true, festival: true, auction: false, trade: false, mortgage: false },
-  coDien: { name: 'Cổ điển', build: 'set', minutes: 0, rounds: 0, turn: 45, cash: 1500, special: false, festival: false, auction: true, trade: true, mortgage: true },
+  nhanh: { name: 'Nhanh', build: 'land', minutes: 25, rounds: 30, turn: 30, cash: 1500, special: true, festival: true, takeover: true, auction: false, trade: false, mortgage: false },
+  coDien: { name: 'Cổ điển', build: 'set', minutes: 0, rounds: 0, turn: 45, cash: 1500, special: false, festival: false, takeover: false, auction: true, trade: true, mortgage: true },
 };
 
 export const squareName = (pos, settings) => { const s = boardOf(settings)[pos]; return (settings.festival && s.festivalName) || s.name; };
@@ -124,7 +127,7 @@ const hasAll = (g, id, list) => list.every(i => g.props[i].owner === id);
 
 // Bàn Ba miền: ba vòng một nhịp. Vòng 3 miền Nam ngập, vòng 4 có phù sa, vòng 5 nghỉ, vòng 6 tới miền Trung...
 export function tide(g) { // state: 'ngap', 'phusa', hoặc 'sap' là miền sắp ngập
-  if (mapOf(g.settings) !== 'viet') return null;
+  if (trickOf(g.settings) !== 'viet') return null;
   const beat = g.round < 3 ? 2 : g.round % 3, n = Math.floor(g.round / 3) - (beat < 2 ? 1 : 0);
   return { region: ['nam', 'trung', 'bac'][n % 3], state: ['ngap', 'phusa', 'sap'][beat] };
 }
@@ -183,6 +186,16 @@ export function buildError(g, p, pos, level) {
   return p.cash < (jump ? buildCost(g, pos, level) : s.house) ? 'Không đủ tiền xây' : null;
 }
 
+// Mua lại thành phố của người khác: gấp đôi tiền đất và nhà, trả hết cho chủ cũ. Trả về lý do không mua được, hoặc null.
+export const takeCost = (g, pos) => 2 * (BOARD[pos].price + g.props[pos].houses * BOARD[pos].house);
+export function takeError(g, p, pos) {
+  const q = g.props[pos];
+  if (!g.settings.takeover || BOARD[pos]?.type !== 'city' || !q.owner || q.owner === p.id || q.mort) return 'Không mua lại được ô này';
+  if (q.houses === 5) return 'Đã có biểu tượng thì không mua lại được';
+  if (g.settings.build === 'set' && hasHouses(g, pos)) return 'Bộ đất này đã xây nhà nên không mua lại được';
+  return p.cash < takeCost(g, pos) ? 'Không đủ tiền mua lại' : null;
+}
+
 export function specialWin(g, id) {
   if (hasAll(g, id, SPOTS)) return 'Sở hữu đủ 4 điểm du lịch';
   for (let side = 0; side < 4; side++) {
@@ -193,4 +206,6 @@ export function specialWin(g, id) {
   return sets.length >= 3 ? 'Sở hữu đủ 3 bộ màu' : null;
 }
 
+// Bàn Nhật Bản: mỗi lượt chỉ mua được một ga, không thì ghé ga hai lần là đủ bốn ga
+export const noSpot = g => trickOf(g.settings) === 'nhat' && !!g.spotBought;
 export const nextSpot = pos => SPOTS.find(i => i > pos) ?? SPOTS[0];

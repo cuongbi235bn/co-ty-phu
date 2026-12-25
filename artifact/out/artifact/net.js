@@ -2,14 +2,14 @@
 // Tạo phòng hay chơi với máy thì rooms.js chạy ngay trong trang này. Vào phòng của bạn thì mọi thao tác gửi sang trang của chủ phòng qua room của Claude.
 // File này đóng vai io() của Socket.IO, nên public/client.js chạy y như khi có server.
 // shortcut: chủ phòng đóng trang thì cả phòng dừng, và ai trong phòng cũng nghe được mọi tin. Cần chặt hơn thì chạy bản có server.
-import { openRooms } from '../rooms.js';
-import { starter, tidy } from '../public/shop.js';
+import { openRooms, fail } from '../rooms.js';
+import { starter, tidy, merge } from '../public/shop.js';
 import { memo, toast } from '../public/ui.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const copy = x => (x === undefined ? x : JSON.parse(JSON.stringify(x))); // hai đầu không được dùng chung một object
 const parse = text => { try { return JSON.parse(text); } catch { return null; } };
-const { claude } = globalThis;
+const { claude, accounts } = globalThis; // accounts: chỉ bản Vercel có, xem artifact/account.js
 const use = async name => { try { return await claude?.use(name) ?? null; } catch { return null; } };
 function bus() {
   const list = new Map();
@@ -41,35 +41,69 @@ function joiner() { // trả về tin khi đủ mẩu. Gửi lại mẩu cũ th�
 const post = (line, topic, parts) => Promise.all(parts.map(p => line.emit(topic, p)));
 const doorOf = code => `phong-${code.toLowerCase()}`;
 
-/* Hồ sơ: luôn có một bản trên trình duyệt, thêm một bản riêng tư theo tài khoản Claude nếu được */
+/* Hồ sơ: luôn có một bản trên trình duyệt, đăng nhập thì thêm một bản riêng tư theo tài khoản */
 const users = new Map(); // 'me' là chủ trang này, còn lại là khách đang ngồi ở phòng mình mở
-let at = 0, cloud = null, writing = false, dirty = false;
+let at = 0, book = null, cloud = null, writing = false, todo = null, hurry = null; // book: chỗ cất hồ sơ của tài khoản. cloud: chính nó, lúc đang đăng nhập. hurry(): ghi ngay, không chờ gộp nữa
 const store = {
-  get: uid => ({ ...users.get(uid), place: cloud ? 'Xu, đồ và danh hiệu được lưu riêng theo tài khoản Claude của bạn. Mở game ở máy khác vẫn còn.' : 'Xu, đồ và danh hiệu đang lưu trên trình duyệt này.' }),
+  get: uid => ({
+    ...users.get(uid), login: cloud ? cloud.login ?? 'Claude' : null, // cổng vào game trong public/profile.js đọc login và gate
+    ...!accounts && { gate: book ? 'claude' : 'none', place: cloud ? 'Xu, đồ và danh hiệu được lưu riêng theo tài khoản Claude của bạn. Mở game ở máy khác vẫn còn.' : 'Xu, đồ và danh hiệu đang lưu trên trình duyệt này.' },
+  }),
   change(uid, fn) {
     const user = users.get(uid) ?? starter(), result = fn(user);
     if (uid === 'me') save();
     return result;
   },
 };
-function save() { at = Date.now(); memo.set('ctp-hoso', JSON.stringify({ at, user: users.get('me') })); push(); }
+function keep(time) { at = time; memo.set('ctp-hoso', JSON.stringify({ at, user: users.get('me') })); openBox(); }
+function save() { keep(Date.now()); push(); }
 async function push() { // mỗi lúc chỉ ghi một lần
   if (!cloud) return;
-  dirty = true;
+  todo = { at, user: copy(users.get('me')) }; // chép ngay lúc này, để đăng xuất giữa chừng không ghi nhầm hồ sơ khách lên tài khoản
   if (writing) return;
+  const to = cloud;
   writing = true;
-  while (dirty) { dirty = false; await cloud.set({ at, user: copy(users.get('me')) }).catch(() => {}); } // người chỉ được xem thì không ghi được, vẫn còn bản trên trình duyệt
+  while (todo) {
+    if (to.pause) await Promise.race([wait(to.pause), new Promise(r => { hurry = r; })]);
+    const it = todo;
+    todo = null;
+    const newer = await to.set(it).catch(() => {}); // người chỉ được xem hoặc rớt mạng thì không ghi được, vẫn còn bản trên trình duyệt
+    if (!newer?.user) continue;
+    if (todo) todo.user = merge(it.user, todo.user, newer.user); // trong lúc chờ ghi mà chơi tiếp thì phần đó cũng gộp vào
+    if (cloud === to) { users.set('me', merge(it.user, users.get('me'), newer.user)); keep(todo?.at ?? newer.at); sendMe(); }
+  }
   writing = false;
 }
 async function openCloud() {
+  if (accounts) {
+    if (!(book = accounts.kept())) return;
+    try { await signIn(); } catch (e) { if (e.lost) signOut(); else cloud = book; } // rớt mạng thì vẫn chơi bằng bản trên trình duyệt, lần ghi sau sẽ khớp lại
+    return sendMe();
+  }
   const [db, user] = await Promise.all([use('db'), use('user')]), id = await user?.id();
   if (!db || !id) return;
-  const ref = db.doc(`data/users/${id}/hoso`), snap = await ref.get();
-  if (snap.metadata?.fromCache) return; // chưa chắc là bản mới nhất, ghi đè thì có thể mất đồ
+  book = db.doc(`data/users/${id}/hoso`);
+  try { if (!memo.get('ctp-ra')) await signIn(); } finally { sendMe(); }
+}
+// shortcut: lúc mở trang thì lấy bản mới hơn chứ không gộp. Máy này còn phần chưa kịp lưu mà máy kia lưu sau thì phần đó mất.
+async function signIn(asked) { // asked: 'login' hoặc 'register' nếu người chơi vừa bấm. Đăng nhập thì hồ sơ khách được cất riêng chứ không gộp
+  for (let i = 0; writing && i < 60; i++) await wait(50); // vừa đăng xuất xong thì chờ ghi nốt
+  const snap = await book.get();
+  if (snap.metadata?.fromCache) fail('Chưa đọc được hồ sơ trên Claude, thử lại nhé'); // chưa chắc là bản mới nhất, ghi đè thì có thể mất đồ
   const kept = snap.exists ? snap.data() : null, old = kept && tidy(kept.user), mine = users.get('me');
-  cloud = ref;
-  if (old && (old.stats.games - mine.stats.games || kept.at - at) > 0) { users.set('me', old); save(); } else if (at) push();
-  sendMe();
+  const ahead = old ? old.stats.games - mine.stats.games || kept.at - at : -1;
+  cloud = book;
+  memo.set('ctp-ra', '');
+  if (asked) memo.set('ctp-hoso-khach', old && asked !== 'register' ? JSON.stringify(mine) : ''); // tài khoản mới thì nhận luôn hồ sơ khách
+  if (old && (asked || ahead > 0)) { users.set('me', old); keep(kept.at); } else if (at && ahead < 0) push();
+}
+function signOut() {
+  cloud = null;
+  accounts?.leave();
+  hurry?.();
+  memo.set('ctp-ra', '1');
+  users.set('me', tidy(parse(memo.get('ctp-hoso-khach')) ?? starter()));
+  save();
 }
 
 /* Phía client.js */
@@ -83,6 +117,8 @@ const socket = {
   active: true, connect() {}, on: page.on,
   emit(ev, data, done = () => {}) {
     const ack = r => done(copy(r)), here = hub.rooms.has(codeOf(data));
+    if (far && ['login', 'register', 'logout'].includes(ev)) return ack({ error: 'Bạn đang ở trong một phòng' });
+    if (ev === 'invite') return void invite(data, ack);
     if (ev === 'join' && !here) return void goFar(data, ack);
     if (ev === 'join') hang();
     if (far) far.ask(ev, data, ack); else near.fire(ev, copy(data), ack);
@@ -91,6 +127,7 @@ const socket = {
 globalThis.io = () => { setTimeout(start); return socket; }; // chờ client.js gắn xong các on()
 
 /* Khách: nói chuyện với trang của chủ phòng */
+let known = null; // hồ sơ của mình mà chủ phòng đang giữ
 function hang() { far?.line.leave(); far = null; }
 async function goFar(data, ack) {
   const code = codeOf(data);
@@ -98,7 +135,8 @@ async function goFar(data, ack) {
     if (!/^[A-Z]{5}$/.test(code)) throw new Error('Không tìm thấy phòng này');
     if (far?.code !== code) { hang(); far = await dial(code); }
   } catch (e) { return ack({ error: e.message }); }
-  far.ask('join', { ...data, code, user: users.get('me') }, r => { if (r.error) hang(); ack(r); });
+  known = copy(users.get('me'));
+  far.ask('join', { ...data, code, user: known }, r => { if (r.error) hang(); ack(r); });
 }
 async function dial(code) {
   const net = await Promise.race([room, wait(8000)]);
@@ -120,8 +158,9 @@ async function dial(code) {
     const q = got(m.peer, m.data);
     if (!q || (q.to && q.to !== line.peers().find(p => p.sameTab)?.peer)) return;
     if (q.n) asks.get(q.n)?.(q.d);
-    else if (q.ev === 'me') { users.set('me', tidy(q.d?.user)); save(); sendMe(); }
+    else if (q.ev === 'me') { const it = tidy(q.d?.user); users.set('me', merge(known, users.get('me'), it)); known = it; save(); sendMe(); }
     else if (q.ev === 'replaced') { hang(); page.fire('replaced'); }
+    else if (q.ev === 'voice') page.fire('voice', q.d);
     else if (q.ev === 'state' && !inside) missed = q.d;
     else if (q.ev === 'lost' || !q.d?.players?.find(p => p.id === inside)?.online) { drop(); back(); } // chủ phòng tưởng mình đã rời thì vào lại
     else page.fire('state', q.d);
@@ -155,7 +194,7 @@ async function dial(code) {
 }
 
 /* Chủ phòng: mỗi phòng đang mở có một cửa cho khách vào */
-const GUEST = new Set(['join', 'leave', 'buy', 'wear', 'claim', 'title', 'bot', 'settings', 'start', 'act', 'chat', 'lobby']);
+const GUEST = new Set(['join', 'leave', 'buy', 'wear', 'claim', 'title', 'bot', 'settings', 'start', 'act', 'chat', 'lobby', 'friend', 'unfriend', 'mic', 'voice']);
 const doors = new Map();
 async function openDoor(net, code) {
   const door = { socks: new Map() }, got = joiner();
@@ -198,6 +237,40 @@ function changed() {
   for (const [code, door] of doors) if (!hub.rooms.has(code)) { doors.delete(code); door.close?.(); }
 }
 
+/* Mời bạn: ai đã có bạn thì mở sẵn một cửa mang mã bạn bè của mình, bạn mình tới đó gõ cửa */
+// shortcut: chỉ tới được người đang mở game, và ai biết mã bạn bè của mình đều giả được tiếng gõ cửa. Cần chặt hơn thì chuyển lời mời qua máy chủ.
+let box = null; // { ma, line }
+function openBox() {
+  const { ma, friends } = users.get('me'), want = friends.length ? ma : null;
+  if (!ready || (box?.ma ?? null) === want) return;
+  box?.line.then(line => line?.leave());
+  box = want && { ma, line: ready.join(`ban-${ma}`).catch(() => null) };
+  box?.line.then(line => {
+    if (!line) return;
+    const rung = new Set();
+    line.presence({ chu: true });
+    line.on('moi', ({ sameTab, data }) => {
+      const friend = users.get('me').friends.find(f => f.ma === data?.ma), busy = !!(far || near.data.room);
+      if (sameTab || !friend || !/^[A-Z]{5}$/.test(data.code)) return; // người lạ thì im lặng
+      line.emit('dap', { n: data.n, busy }).catch(() => {});
+      if (busy || rung.has(data.n)) return;
+      rung.add(data.n);
+      tell('invite', { name: friend.name, code: data.code });
+    });
+  });
+}
+async function invite({ ma }, ack) {
+  const me = users.get('me'), friend = me.friends.find(f => f.ma === ma), code = far?.code ?? near.data.room?.code;
+  if (!friend || !code) return ack({ error: 'Bạn chưa vào phòng' });
+  const line = await ready?.join(`ban-${ma}`).catch(() => null);
+  if (!line) return ack({ error: 'Chưa kết nối được với người khác, gửi link mời nhé' });
+  const n = crypto.randomUUID(), knock = () => line.emit('moi', { n, ma: me.ma, code }).catch(() => {}), timer = setInterval(knock, 1000); // tin có thể rơi, và phải chờ nối xong
+  const r = await Promise.race([new Promise(done => line.on('dap', ({ data }) => { if (data?.n === n) done(data); })), wait(10_000)]);
+  clearInterval(timer);
+  line.leave();
+  ack(r ? r.busy ? { error: `${friend.name} đang ở trong phòng khác` } : { ok: true } : { error: `${friend.name} chưa mở game, gửi link mời nhé` });
+}
+
 const room = use('room');
 async function start() {
   const kept = parse(memo.get('ctp-hoso'));
@@ -209,10 +282,22 @@ async function start() {
   let old = null;
   try { old = parse(sessionStorage.getItem('ctp-phong')); } catch {}
   for (const r of old ?? []) hub.restore(r);
-  hub.connect(near);
+  const { on, free, sendMe: greet } = hub.connect(near); // greet: như sendMe, thêm quà hôm trước quên nhận
+  const enter = async (act, data) => {
+    free();
+    if (accounts) { const mine = await accounts.enter(act, data); free(); book = mine; } // có thể đã vào phòng trong lúc chờ
+    await signIn(act);
+    greet(near);
+  };
+  on('login', ({ login, password }) => enter('login', { login, password }));
+  if (accounts) {
+    on('register', data => enter('register', { ...data, user: users.get('me') }));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) hurry?.(); }); // sắp rời trang thì lưu ngay
+  }
+  on('logout', () => { free(); signOut(); greet(near); });
   room.then(net => net?.onConnection(on => {
     document.body.dataset.net = on ? 'on' : 'off';
-    if (on && !ready) { ready = net; changed(); }
+    if (on && !ready) { ready = net; changed(); openBox(); }
   }));
   page.fire('connect');
 }

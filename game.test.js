@@ -57,6 +57,76 @@ test('nhanh: ghé đất mình xây tối đa 3 cấp', () => {
   assert.notEqual(g.players[g.turn], a);
 });
 
+test('mua lại đất: trả tiền thuê xong mới hỏi, giá gấp đôi, giữ nhà và xây tiếp được ngay', () => {
+  const [g, a, b] = start('nhanh');
+  give(g, b, 3);
+  g.props[3].houses = 3;
+  applyRoll(g, [1, 2]);
+  assert.deepEqual([g.phase, a.cash, b.cash], ['takeover', 1428, 1572]);
+  denied(() => act(g, b.id, 'take'), /lượt/);
+  act(g, a.id, 'take');
+  assert.deepEqual([a.cash, b.cash, g.props[3].owner, g.props[3].houses], [1008, 1992, a.id, 3]);
+  act(g, a.id, 'build', { pos: 3, level: 5 });
+  assert.equal(g.props[3].houses, 5);
+});
+
+test('mua lại đất: bỏ qua hoặc hết giờ thì thôi, ra đôi vẫn được đổ tiếp', () => {
+  for (const skip of [(g, a) => act(g, a.id, 'pass'), g => timeout(g)]) {
+    const [g, a, b] = start('nhanh');
+    give(g, b, 6);
+    applyRoll(g, [3, 3]);
+    assert.equal(g.phase, 'takeover');
+    skip(g, a);
+    assert.deepEqual([g.phase, g.players[g.turn], g.props[6].owner], ['roll', a, b.id]);
+  }
+});
+
+test('mua lại đất: chỉ hỏi khi mua được', () => {
+  const asked = (dice, pos, houses, extra, setup = () => {}, preset = 'nhanh') => {
+    const [g, a, b] = start(preset, 2, extra);
+    give(g, b, pos);
+    g.props[pos].houses = houses;
+    setup(g, a, b);
+    applyRoll(g, dice);
+    return g.phase === 'takeover';
+  };
+  assert.ok(asked([1, 2], 3, 4));
+  assert.ok(asked([1, 2], 3, 0, {}, (g, a) => { a.pass = 1; })); // được miễn tiền thuê vẫn mua lại được
+  assert.ok(!asked([1, 2], 3, 5)); // đã có biểu tượng
+  assert.ok(!asked([2, 3], 5, 0)); // điểm du lịch
+  assert.ok(!asked([1, 2], 3, 3, {}, (g, a) => { a.cash = 400; }));
+  assert.ok(!asked([1, 2], 3, 0, { takeover: false }));
+  assert.ok(!asked([1, 2], 3, 0, {}, undefined, 'coDien'));
+  assert.ok(asked([1, 2], 3, 0, { takeover: true }, undefined, 'coDien'));
+  assert.ok(!asked([1, 2], 3, 0, { takeover: true }, (g, a, b) => { give(g, b, 1); g.props[1].houses = 1; }, 'coDien')); // xây theo bộ thì không xé lẻ bộ đã có nhà
+});
+
+test('mua lại đất: đất vừa đấu giá xong hoặc vừa đổi chủ thì không mua lại được', () => {
+  const [g, a, b] = start('coDien', 2, { takeover: true });
+  applyRoll(g, [1, 2]);
+  act(g, a.id, 'pass');
+  act(g, b.id, 'bid', { amount: 10 });
+  timeout(g);
+  assert.deepEqual([g.props[3].owner, g.phase, g.players[g.turn]], [b.id, 'roll', b]);
+  const [h, c, d] = start('nhanh');
+  give(h, d, 3);
+  applyRoll(h, [1, 2]);
+  h.props[3].owner = null;
+  denied(() => act(h, c.id, 'take'), /Không mua lại/);
+  act(h, c.id, 'pass');
+  assert.equal(h.players[h.turn], d);
+});
+
+test('xong công trình cấp 5 thì báo để máy chờ cảnh khánh thành, cấp thấp hơn thì không', () => {
+  const [g, a] = start('coDien');
+  give(g, a, 1); give(g, a, 3);
+  a.cash = 9000;
+  act(g, a.id, 'build', { pos: 1, level: 4 });
+  assert.deepEqual(g.moves, []);
+  act(g, a.id, 'build', { pos: 1, level: 5 });
+  assert.deepEqual(g.moves.map(m => m.done).sort(), [1, 3]);
+});
+
 test('xây thẳng lên cấp muốn có, trả tiền một lần', () => {
   const [g, a] = start('nhanh');
   applyRoll(g, [1, 2]);
@@ -327,6 +397,7 @@ for (const preset of ['nhanh', 'coDien', 'luật trộn']) {
         const tries = {
           roll: [['build', { pos: pick(mine) }], ['build', { pos: pick(mine), level: pick([1, 2, 3, 4, 5]) }], ['redeem', { pos: pick(mine) }], ['travel', { pos: pick([...BOARD.keys()]) }], ['roll'], ['roll']],
           buy: [['buy'], ['buy'], ['pass']],
+          takeover: [['take'], ['pass']],
           auction: [['bid', { amount: (g.auction?.bid ?? 0) + 10 }]],
           debt: [['sellHouse', { pos: pick(mine) }], ['dropLand', { pos: pick(mine) }]],
           festival: [['festival', { pos: pick(mine) }]],

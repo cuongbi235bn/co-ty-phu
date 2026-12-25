@@ -252,8 +252,8 @@ export function tricks({ scene, tokens, lane, tween, emit, pulse, light, shake, 
   const make = { viet: makeViet, nhat: makeNhat, anh: makeAnh, gioi: makeGioi }, step = { viet: stepViet, anh: stepAnh, gioi: stepGioi };
   return {
     train, robinTo, loot, stamp,
-    show(map) { // bày trò của bản đồ lên bàn, về trạng thái đầu ván
-      if (!built.has(map)) { built.add(map); make[map](); }
+    show(map) { // bày trò của bản đồ lên bàn, về trạng thái đầu ván; null là phòng tắt trò
+      if (map && !built.has(map)) { built.add(map); make[map](); }
       now = map; wet = null; swoop = 0;
       for (const [id, g] of Object.entries(groups)) g.visible = id === map;
       for (const l of Object.values(lands)) l.wet = l.ripe = 0;

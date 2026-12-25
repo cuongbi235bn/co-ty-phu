@@ -1,12 +1,10 @@
 // Tài khoản người chơi, lưu bằng SQLite có sẵn trong Node. Khách cũng có hồ sơ; đăng ký thì hồ sơ đó thành tài khoản.
 import { DatabaseSync } from 'node:sqlite';
-import { randomBytes, randomUUID, scrypt, timingSafeEqual, createHash } from 'node:crypto';
-import { promisify } from 'node:util';
+import { randomBytes, randomUUID, timingSafeEqual, createHash } from 'node:crypto';
+import { check, hashOf } from './auth.js';
 import { starter } from './public/shop.js';
 import { RuleError } from './game.js';
 
-const derive = promisify(scrypt);
-const hashOf = (password, salt) => derive(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 });
 const digest = s => createHash('sha256').update(s).digest('hex'); // chỉ lưu dấu băm của mã phiên
 const fail = msg => { throw new RuleError(msg); };
 const KEEP = 180 * 86400_000; // không mở game trong thời gian này thì phiên hết hạn
@@ -16,7 +14,10 @@ export function openStore(file) {
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
     CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, login TEXT UNIQUE, salt TEXT, hash BLOB, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, uid TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
-    CREATE INDEX IF NOT EXISTS sessions_uid ON sessions(uid);`);
+    CREATE INDEX IF NOT EXISTS sessions_uid ON sessions(uid);
+    UPDATE users SET data=json_set(data,'$.ma',lower(hex(randomblob(16))),'$.friends',json('[]')) WHERE json_extract(data,'$.ma') IS NULL;
+    UPDATE users SET data=json_set(data,'$.gear.canh','tianang') WHERE json_extract(data,'$.gear.canh') IS NULL;
+    UPDATE users SET data=json_set(data,'$.stats.gain',max(0,json_extract(data,'$.stats.best')-1500)) WHERE json_extract(data,'$.stats.gain') IS NULL;`); // hồ sơ có từ trước khi có bạn bè, trước khi có phông nền, trước khi tính tiền kiếm thêm
   const one = (sql, ...args) => db.prepare(sql).get(...args), run = (sql, ...args) => db.prepare(sql).run(...args);
 
   function session(uid) {
@@ -28,11 +29,6 @@ export function openStore(file) {
     const uid = randomUUID();
     run('INSERT INTO users(id,data) VALUES(?,?)', uid, JSON.stringify(starter()));
     return { uid, token: session(uid) };
-  }
-  function check(login, password) {
-    if (typeof login !== 'string' || !/^[a-z0-9_.]{3,20}$/.test(login = login.trim().toLowerCase())) fail('Tên đăng nhập gồm 3 tới 20 chữ không dấu, số, dấu chấm hoặc gạch dưới');
-    if (typeof password !== 'string' || password.length < 8 || password.length > 128) fail('Mật khẩu cần từ 8 ký tự');
-    return login;
   }
   return {
     guest,

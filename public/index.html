@@ -6,6 +6,9 @@
 <title>Cờ Tỷ Phú</title>
 <meta name="description" content="Chơi cờ tỷ phú 3D online với bạn bè, đi một vòng từ Cà Mau tới Hà Nội">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10.500' fill='%23ffc63a' stroke='%233a1a22' stroke-width='2'/%3E%3Cpath d='M8.500 8.500h7v7h-7z' fill='%23fff7e0' stroke='%233a1a22' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Cờ Tỷ Phú">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600..900&family=Phudu:wght@600..900&display=swap">
@@ -18,6 +21,8 @@
           <symbol id="i-loa" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12.500 19V5L7.500 9.500zM16 9a4.500 4.500 0 0 1 0 6M18.500 6a8.500 8.500 0 0 1 0 12"/></symbol>
       <symbol id="i-tat" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12.500 19V5L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></symbol>
       <symbol id="i-nhac" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.500" width="6" height="11.500" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3.500M8.500 21.500h7"/></symbol>
+      <symbol id="i-mictat" viewBox="0 0 24 24"><rect x="9" y="2.500" width="6" height="11.500" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3.500M8.500 21.500h7M4 3.500l16 17"/></symbol>
       <symbol id="i-rong" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
       <symbol id="i-hep" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></symbol>
       <symbol id="i-nhin" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -75,6 +80,9 @@
       <!-- Cảnh trời ở sảnh -->
       <symbol id="s-may" viewBox="0 0 250 80"><path fill="#fff" d="M0 60Q4 40 34 42Q42 14 78 20Q96-8 136 2Q170 8 174 34Q206 26 216 48Q240 46 246 60Z"/><path fill="#fff" opacity=".7" d="M40 68h150q-4 8-14 8H54q-10 0-14-8z"/></symbol>
       <g id="s-den" stroke="#3a1a22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M0 0V16"/><path style="fill:var(--d)" d="M-12 22C-40 30-46 56-32 72Q-24 82-12 86H12Q24 82 32 72C46 56 40 30 12 22Z"/><path stroke="none" fill="#fff" opacity=".35" d="M-16 29C-32 36-36 52-28 66C-26 50-24 40-16 29Z"/><path stroke-width="1.8" opacity=".55" d="M-7 23C-20 40-20 68-7 85M7 23C20 40 20 68 7 85"/><path fill="#ffc63a" d="M-13 15H13V23H-13ZM-12 85H12V92H-12Z"/><path stroke="#c8402f" d="M0 94V106M-6 108L-8 126M0 108V130M6 108L8 126"/><circle cy="106" r="4.500" fill="#ffc63a"/></g>
+      <symbol id="i-cai" viewBox="0 0 24 24"><path d="M12 3.500v11M7.500 10.500 12 15l4.500-4.500M4 15v5h16v-5"/></symbol>
+      <symbol id="i-chiase" viewBox="0 0 24 24"><path d="M12 14.500v-11M8 7l4-4 4 4M8 10.500H5.500V21h13V10.500H16"/></symbol>
+      <symbol id="i-cong" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="4.500"/><path d="M12 8v8M8 12h8"/></symbol>
       <symbol id="i-them" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
       <symbol id="i-may" viewBox="0 0 24 24"><path d="M5 9h14v10H5zM12 9V5M9 13.500v1.500M15 13.500v1.500M2.500 12.500v3M21.500 12.500v3"/><circle cx="12" cy="4" r="1.200"/></symbol>
       <symbol id="i-cua" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M3 12h11.500M10.500 8l4 4-4 4"/></symbol>
@@ -105,8 +113,10 @@
   <button id="openMe" type="button"><span class="face"><img id="meFace" alt=""></span><span class="tag"><strong id="meName"></strong><span id="meLevel"></span></span><i id="meGift" hidden></i></button>
   <div id="meta"></div>
   <button id="openShop" type="button"><svg aria-hidden="true"><use href="#v-tiem"></use></svg><span class="long">Cửa hàng</span><span id="purse"></span></button>
+  <button id="mic" class="ic off" type="button" aria-label="Mic thoại" aria-pressed="false" hidden><svg><use href="#i-mictat"></use></svg></button>
   <button id="music" class="ic" type="button" aria-label="Nhạc nền"><svg><use href="#i-nhac"></use></svg></button>
   <button id="sound" class="ic" type="button" aria-label="Âm thanh"><svg><use href="#i-loa"></use></svg></button>
+  <button id="install" type="button" aria-label="Cài game" hidden><svg aria-hidden="true"><use href="#i-cai"></use></svg><span class="long">Cài game</span></button>
   <button id="full" class="ic" type="button" aria-label="Toàn màn hình" aria-pressed="false" hidden><svg><use href="#i-rong"></use></svg></button>
 </header>
 
@@ -122,9 +132,9 @@
 
 <main id="lobby">
   <div class="panel">
-    <header><h2>Phòng <span id="lobbyCode"></span></h2><button id="copy" type="button"><svg aria-hidden="true"><use href="#v-link"></use></svg>Chép link mời</button></header>
+    <header><h2>Phòng <span id="lobbyCode"></span></h2><button id="invite" type="button"><svg aria-hidden="true"><use href="#v-nguoi"></use></svg>Mời bạn bè</button><button id="copy" type="button"><svg aria-hidden="true"><use href="#v-link"></use></svg>Chép link mời</button></header>
     <section class="seats"><h3><svg aria-hidden="true"><use href="#v-nguoi"></use></svg>Người chơi<span id="lobbyCount"></span></h3><ul id="lobbyPlayers"></ul></section>
-    <section><h3><svg aria-hidden="true"><use href="#v-nui"></use></svg>Bản đồ</h3><div id="maps"></div><div id="mapTrick" class="say" aria-live="polite"></div><h3><svg aria-hidden="true"><use href="#v-cuon"></use></svg>Luật ván chơi</h3><div id="settings"></div></section>
+    <section><h3><svg aria-hidden="true"><use href="#v-nui"></use></svg>Bản đồ</h3><div id="maps"></div><h3><svg aria-hidden="true"><use href="#v-cuon"></use></svg>Luật ván chơi</h3><div id="settings"></div></section>
     <footer id="lobbyActions"></footer>
   </div>
 </main>
@@ -132,7 +142,6 @@
 <main id="game">
   <div id="cells" aria-label="Bàn cờ"></div>
   <ul id="players"></ul>
-  <section id="mine"></section>
   <section id="talk" aria-label="Tổng quan và chat">
     <div class="seg">
       <button id="tabLog" type="button" aria-pressed="true"><svg aria-hidden="true"><use href="#v-cuon"></use></svg>Tổng quan</button>
@@ -166,6 +175,18 @@
   <div id="stats"></div>
   <div class="tabs"><div id="pages" class="seg"></div><button id="wardrobe" type="button"><svg aria-hidden="true"><use href="#v-ao"></use></svg>Mở tủ đồ</button></div>
   <div id="page" class="scroll"></div>
+</dialog>
+<dialog id="guide" aria-label="Cài game vào iPhone">
+  <header><h2>Đưa game ra màn hình chính</h2><button class="ic shut-it" type="button" aria-label="Đóng"><svg><use href="#i-dong"></use></svg></button></header>
+  <div class="body">
+    <ol>
+      <li class="say"><span class="tile"><svg aria-hidden="true"><use href="#i-chiase"></use></svg></span><p><strong>Chia sẻ</strong>Không thấy nút này thì bấm ba chấm trước</p></li>
+      <li class="say"><span class="tile"><svg aria-hidden="true"><use href="#i-cong"></use></svg></span><p><strong>Thêm vào Màn hình chính</strong>Kéo danh sách xuống để tìm</p></li>
+      <li class="say"><span class="tile game"></span><p><strong>Thêm</strong>Xong thì mở game từ icon này</p></li>
+    </ol>
+    <div id="guest" class="say warn"><p>Bạn đang chơi khách, xu và đồ không theo sang app. Đăng ký trước rồi đăng nhập lại trong app là còn đủ.</p><button id="signUp" class="primary" type="button">Đăng ký</button></div>
+    <button id="installed" type="button">Đã cài rồi, ẩn nút này</button>
+  </div>
 </dialog>
 <dialog id="gate" aria-label="Vào game" autofocus>
   <form id="gateForm">

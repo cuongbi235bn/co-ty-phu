@@ -5,11 +5,32 @@ const at = (name, region, mark) => ({ name, region, ...(mark && { mark }) });
 
 export const MAPS = {
   viet: { name: 'Ba miền', cover: 39, regions: { bac: 'Miền Bắc', trung: 'Miền Trung', nam: 'Miền Nam' }, squares: {}, cards: {},
+    // Phông chữ riêng của từng tỉnh trên Google Fonts, rồi màu viền, màu sáng và màu đậm của chữ
+    chu: {
+      1: ['Pacifico', '#0f4a4a', '#e6fff0', '#4fd0a0'], 3: ['Playball', '#5a3a08', '#fffbe0', '#f2c14a'],
+      6: ['Coiny', '#2b4a12', '#f6ffd8', '#8fd04a'], 8: ['Chonburi', '#7a2a10', '#fff3cf', '#ffb13a'], 9: ['Lobster', '#7a2408', '#fff2c8', '#ff8f2a'],
+      11: ['Barriecito', '#3d1c0c', '#ffe9b8', '#e0893a'], 13: ['Rowdies', '#4a2205', '#fff0b0', '#f0b020'], 14: ['Dancing Script:wght@700', '#4b2a6b', '#fff2ff', '#c49af0'],
+      16: ['Dela Gothic One', '#2c2a3a', '#fdf3df', '#c9a878'], 18: ['Sedgwick Ave Display', '#5c0f0f', '#ffe6c8', '#f0562f'], 19: ['Sansita Swashed:wght@700', '#0c3f6e', '#eafcff', '#52c4ee'],
+      21: ['Jaro', '#5a1444', '#ffeaf6', '#f07ab8'], 23: ['Grenze Gotisch:wght@700', '#23405a', '#f4fbff', '#a8cbe2'], 24: ['Charm:wght@700', '#1d4a33', '#f3ffe6', '#7cc68a'],
+      26: ['Yeseva One', '#4a1760', '#fbe9ff', '#b878dc'], 27: ['Potta One', '#7a1d12', '#fff0b8', '#ffb01f'], 29: ['Sigmar One', '#7a1c05', '#fff3a8', '#ff7a1a'],
+      31: ['Merienda:wght@800', '#6b1238', '#fff0f4', '#f783a6'], 32: ['Saira Stencil One', '#6e1010', '#ffeee6', '#f04a3a'], 34: ['Lemonada:wght@700', '#0b4a5e', '#eafff9', '#3cc4b8'],
+      37: ['Tilt Neon', '#1c2f7a', '#f1f7ff', '#ffcf3a'], 39: ['Alfa Slab One', '#6b0f12', '#fff3b8', '#ffbf1f'],
+    },
     trick: { icon: 'nuoc', name: 'Thủy Tinh dâng nước', text: 'Cứ ba vòng nước lại dâng ngập một miền, đất ngập không thu được tiền thuê. Vòng sau Sơn Tinh đuổi nước đi, phù sa làm tiền thuê cả miền gấp đôi' } },
 
   nhat: {
     name: 'Nhật Bản', cover: 27,
-    trick: { icon: 'tau', name: 'Tàu Shinkansen', text: 'Bốn điểm du lịch là bốn ga tàu. Dừng ở ga nào cũng được lên tàu đi thẳng sang một ga khác, gom đủ bốn ga là thắng nhanh' },
+    chu: {
+      1: ['Cherry Bomb One', '#8a1f3c', '#fff0f2', '#ff8fa3'], 3: ['RocknRoll One', '#4a1010', '#ffe9d0', '#ff6a3a'], 6: ['Almendra:wght@700', '#0f4650', '#eafffb', '#4fc4c0'],
+      8: ['Yuji Boku', '#1f1f26', '#f7f3ea', '#b9b2a6'], 9: ['Yusei Magic', '#0c3a72', '#ecf7ff', '#4aa8f0'], 11: ['Reggae One', '#5c0a18', '#fff0b0', '#ff5a2e'],
+      13: ['Kaisei Tokumin:wght@800', '#54307a', '#fdf0ff', '#d08af0'], 14: ['Zen Maru Gothic:wght@900', '#1c4a73', '#ffffff', '#a8d8f4'], 16: ['Zen Antique', '#3f2a16', '#fff6df', '#d9a860'],
+      18: ['Shippori Mincho:wght@800', '#3a4a12', '#fdffe0', '#d8b83a'], 19: ['Potta One', '#6e3f04', '#fff6b8', '#ffbe1a'], 21: ['Yuji Syuku', '#7a1408', '#ffeadc', '#ff6b3d'],
+      23: ['Hina Mincho', '#2f4258', '#ffffff', '#cfdfea'], 24: ['Limelight', '#7a1022', '#fff0ea', '#ff6470'], 26: ['Yuji Mai', '#3d2a14', '#fff3d6', '#cf9a4a'],
+      27: ['Kaisei HarunoUmi:wght@700', '#5a3a00', '#fffbd0', '#f2b81c'], 29: ['Mochiy Pop One', '#7a0f3e', '#fff36a', '#ff5a8a'], 31: ['Kaisei Decol:wght@700', '#0e4a34', '#fff4c0', '#e8b02c'],
+      32: ['Noto Serif JP:wght@900', '#18483e', '#eafff4', '#6fbf9f'], 34: ['Righteous', '#22307e', '#f2f4ff', '#7fa2ff'], 37: ['Dela Gothic One', '#5a0a0a', '#ffe6dc', '#f0382a'],
+      39: ['Orbitron:wght@900', '#8a1c08', '#ffffff', '#ff7a3a'],
+    },
+    trick: { icon: 'tau', name: 'Tàu Shinkansen', text: 'Bốn điểm du lịch là bốn ga tàu. Dừng ở ga nào cũng được lên tàu đi thẳng sang một ga khác. Mỗi lượt chỉ mua được một ga, gom đủ bốn ga là thắng nhanh' },
     regions: { jbac: 'Bắc Nhật', jdong: 'Đông Nhật', jtay: 'Tây Nhật' },
     squares: {
       1: at('Naha', 'jtay', 'Thành Shuri'), 3: at('Kagoshima', 'jtay', 'Núi lửa Sakurajima'),
@@ -47,6 +68,16 @@ export const MAPS = {
 
   anh: {
     name: 'Nước Anh', cover: 37,
+    chu: {
+      1: ['Pirata One', '#6e1414', '#ffffff', '#ff8a7a'], 3: ['Uncial Antiqua', '#0f4a22', '#fff0ee', '#e8413a'], 6: ['Federo', '#14284a', '#fff6da', '#e0b25a'],
+      8: ['Allerta Stencil', '#0e2f55', '#ffffff', '#9cc4e4'], 9: ['Chicle', '#5c2a78', '#fff6ff', '#f0a0dc'], 11: ['MedievalSharp', '#1e3a10', '#f8ffdc', '#8cc04a'],
+      13: ['Graduate', '#0c2f8a', '#ffffff', '#f2c42e'], 14: ['Metal Mania', '#3a1a0c', '#ffe6c8', '#c86a30'], 16: ['Stardos Stencil:wght@700', '#1c1c22', '#ffffff', '#b8c4cc'],
+      18: ['New Rocker', '#4a3a24', '#fffbea', '#d8c08a'], 19: ['Metamorphous', '#1a2c5e', '#eef4ff', '#86a6e8'], 21: ['Shrikhand', '#0e4a3e', '#f0fff4', '#46c08a'],
+      23: ['Ribeye', '#7a1238', '#fff2b0', '#ff7a4a'], 24: ['Passion One:wght@900', '#6e0808', '#fff0c8', '#f03a24'], 26: ['Cinzel:wght@900', '#5a3c18', '#fffaf0', '#e2bc84'],
+      27: ['IM Fell English SC', '#0c1f4a', '#fffef2', '#cfc08a'], 29: ['Texturina:wght@900', '#1e4a40', '#f2fff8', '#8ad0b4'], 31: ['Playfair Display SC:wght@900', '#4a1060', '#fff8d8', '#f0c040'],
+      32: ['Abril Fatface', '#0a3a5a', '#f4fcff', '#6cc4e8'], 34: ['Kaushan Script', '#2e1a58', '#f4ffe0', '#8cd04a'], 37: ['Grenze Gotisch:wght@800', '#54380a', '#fffbe0', '#f0c23c'],
+      39: ['Londrina Solid:wght@900', '#12306a', '#f0f8ff', '#6cb4f4'],
+    },
     trick: { icon: 'tui', name: 'Túi vàng Robin Hood', text: 'Mỗi vòng Robin Hood lấy tiền của người giàu nhất rồi đi tiếp, tiền thuế và tiền phạt cũng vào túi. Ai gặp được chàng thì ôm cả túi vàng, riêng người giàu nhất gặp thì mất 10% tiền' },
     regions: { abac: 'Bắc Anh và Scotland', agiua: 'Miền Trung và Wales', anam: 'Miền Nam Anh' },
     squares: {
@@ -86,6 +117,15 @@ export const MAPS = {
 
   gioi: {
     name: 'World Tour', cover: 37,
+    chu: {
+      1: ['Ranchers', '#5a2a04', '#fff2c0', '#f2952a'], 3: ['Spicy Rice', '#1c4a2a', '#fff8d0', '#f0b82a'], 6: ['Angkor', '#4a2c10', '#fff0cc', '#d89a48'],
+      8: ['Charmonman:wght@700', '#6a1a4a', '#fff8d8', '#f5bc3c'], 9: ['Audiowide', '#7a1020', '#ffffff', '#ff8088'], 11: ['Rakkas', '#5c3a06', '#fff4c4', '#eab040'],
+      13: ['Aref Ruqaa:wght@700', '#0c3f66', '#f0fcff', '#58b8d8'], 14: ['Skranji:wght@700', '#0e3a4c', '#eafff4', '#4fe0a8'], 16: ['Piedra', '#0e5048', '#fff6cc', '#40c8a8'],
+      18: ['Oleo Script Swash Caps:wght@700', '#0a4a6a', '#fff0f4', '#ff7a90'], 19: ['Lily Script One', '#0c5a2a', '#fffbc8', '#ffd02a'], 21: ['Caesar Dressing', '#17407a', '#ffffff', '#8cc0f4'],
+      23: ['Federant', '#6a2210', '#fff4d4', '#f09a3c'], 24: ['Amarante', '#7a2c04', '#fff6e0', '#ff9a34'], 26: ['Cinzel:wght@900', '#6a1a10', '#fff6e4', '#e8a06a'],
+      27: ['Fondamento', '#4a1040', '#fff4e0', '#e88ab0'], 29: ['Knewave', '#0a3f7a', '#ffffff', '#5cc8f4'], 34: ['Limelight', '#123f3c', '#eafff6', '#6ccab0'],
+      37: ['Elsie Swash Caps:wght@900', '#4a1c4a', '#fff4fa', '#e8a0c0'],
+    },
     trick: { icon: 'dau', name: 'Hộ chiếu năm châu', text: 'Tới châu lục nào lần đầu thì được đóng dấu và nhận thưởng. Dấu đầu 20 tr, dấu sau gấp đôi dấu trước, đủ năm châu thì được cấp hộ chiếu mới' },
     regions: { wa: 'Châu Á', wau: 'Châu Âu', wmy: 'Châu Mỹ', wphi: 'Châu Phi', wuc: 'Châu Úc' },
     squares: {
@@ -119,3 +159,5 @@ export const MAPS = {
     },
   },
 };
+// Cùng một nơi thì cùng một kiểu chữ
+Object.assign(MAPS.gioi.chu, { 31: MAPS.anh.chu[37], 32: MAPS.nhat.chu[39], 39: MAPS.viet.chu[39] });

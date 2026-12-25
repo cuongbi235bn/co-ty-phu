@@ -67,9 +67,9 @@ test('Nhật Bản: tới ga thì đi tàu được đúng một chuyến, khôn
   denied(() => act(g, b.id, 'ride', { pos: 5 }), /lượt/);
   for (const pos of [35, 6, '5', undefined]) denied(() => act(g, a.id, 'ride', { pos }), /ga khác/);
   act(g, a.id, 'ride', { pos: 5 });
-  assert.deepEqual([a.pos, a.cash, g.phase], [5, 1300, 'buy']);
-  act(g, a.id, 'buy');
+  assert.deepEqual([a.pos, a.cash, g.props[5].owner], [5, 1300, null]); // đã mua ga 35 nên không mua thêm
   assert.equal(g.players[g.turn], b);
+  g.props[5].owner = a.id;
   b.pos = 1;
   applyRoll(g, [2, 2]); // ra đôi, trả tiền thuê ở ga của A
   assert.equal(g.phase, 'train');
@@ -80,6 +80,41 @@ test('Nhật Bản: tới ga thì đi tàu được đúng một chuyến, khôn
   applyRoll(v, [1, 2]);
   act(v, x.id, 'buy');
   assert.notEqual(v.phase, 'train');
+});
+
+test('Nhật Bản: mỗi lượt chỉ mua được một ga, kể cả khi ra đôi hoặc mua qua đấu giá, lượt sau lại mua được', () => {
+  const [g, a, b, c] = start('nhat');
+  a.pos = 3;
+  applyRoll(g, [1, 1]);
+  act(g, a.id, 'buy');
+  act(g, a.id, 'stay');
+  applyRoll(g, [5, 5]); // vẫn trong lượt đó, tới ga 15
+  assert.deepEqual([a.pos, g.phase, g.props[15].owner], [15, 'train', null]);
+  act(g, a.id, 'stay');
+  applyRoll(g, [1, 2]); // ga không chặn việc mua đất thường
+  if (g.phase === 'buy') act(g, a.id, 'pass');
+  assert.equal(g.players[g.turn], b);
+  b.pos = 2;
+  applyRoll(g, [1, 2]); // ga của A: trả tiền thuê rồi đi tàu tới ga trống vẫn mua được
+  act(g, b.id, 'ride', { pos: 25 });
+  act(g, b.id, 'buy');
+  assert.equal(g.props[25].owner, b.id);
+  g.turn = 2; g.phase = 'end';
+  act(g, c.id, 'end');
+  a.pos = 32;
+  applyRoll(g, [1, 2]);
+  assert.equal(g.phase, 'buy'); // sang lượt mới
+
+  const [d, x, y] = start('nhat', { auction: true });
+  x.pos = 2;
+  applyRoll(d, [1, 2]);
+  act(d, x.id, 'pass');
+  act(d, x.id, 'bid', { amount: 10 });
+  timeout(d);
+  assert.deepEqual([d.props[5].owner, d.phase], [x.id, 'train']);
+  assert.equal(decide(d, x.id)[0], 'stay'); // máy không đi tàu chỉ để mua ga nữa
+  act(d, x.id, 'ride', { pos: 15 });
+  assert.deepEqual([d.props[15].owner, d.players[d.turn]], [null, y]);
 });
 
 test('Nước Anh: thuế vào túi Robin Hood, người giàu nhất gặp thì mất 10%, người khác gặp thì ôm cả túi', () => {
@@ -95,6 +130,22 @@ test('Nước Anh: thuế vào túi Robin Hood, người giàu nhất gặp thì
   applyRoll(g, [3, 4]);
   assert.deepEqual([c.cash, g.robin.bag > 0], [1360, true]); // sang vòng mới nên túi lại có tiền
   assert.equal(g.players.reduce((n, p) => n + p.cash, g.robin.bag), 1300 + 1440 + 1000 + 360);
+});
+
+test('tắt trò riêng thì bàn nào cũng chơi như thường, phòng cũ chưa có nút này thì vẫn bật', () => {
+  assert.equal(cleanSettings(null).trick, true);
+  const [v] = start('viet', { trick: false });
+  v.round = 3;
+  assert.equal(tide(v), null);
+  const [n, a] = start('nhat', { trick: false });
+  a.pos = 2;
+  applyRoll(n, [1, 2]);
+  act(n, a.id, 'buy');
+  assert.notEqual(n.phase, 'train');
+  assert.equal(start('anh', { trick: false })[0].robin, undefined);
+  assert.equal(start('gioi', { trick: false })[1].stamps, undefined);
+  delete v.settings.trick;
+  assert.equal(tide(v).state, 'ngap');
 });
 
 test('World Tour: dấu mới được thưởng gấp đôi dấu trước, châu cũ không có thưởng, đủ năm châu thì đổi hộ chiếu', () => {

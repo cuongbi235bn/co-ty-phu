@@ -8,6 +8,8 @@ async function join(name) {
   await warm;
   if (!globalThis.Peer) await import('./peerjs.min.js');
   const { Peer } = globalThis;
+  // Khác mạng thì thường phải đi qua máy chủ trung chuyển, mà máy chủ mặc định của PeerJS đã ngừng. Trang không có api/turn.js thì vẫn nối thẳng như cũ.
+  const ice = await fetch('/api/turn', { signal: AbortSignal.timeout(5000) }).then(r => (r.ok ? r.json() : null)).catch(() => null);
   const hub = `cotyphu-${name}`, topics = [], watch = [], links = new Map();
   let id = `${hub}-${crypto.randomUUID()}`, hosting = false, gone = false, peer, dialed = 0;
   const card = p => ({ peer: p, by: null, isMe: p === id, sameTab: p === id, presence: p === hub ? { chu: true } : {} });
@@ -31,7 +33,7 @@ async function join(name) {
   }
   function open() {
     if (gone) return;
-    const p = peer = new Peer(id);
+    const p = peer = new Peer(id, ice ? { config: ice } : {});
     p.on('open', dial);
     p.on('connection', c => (hosting ? wire(c) : c.close()));
     p.on('error', e => { if (e.type === 'peer-unavailable') dialed = 0; });

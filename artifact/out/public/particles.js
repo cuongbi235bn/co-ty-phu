@@ -1,4 +1,4 @@
-// Hạt hiệu ứng. Hình hạt: 0 tròn, 1 sao, 2 giấy màu, 3 cánh hoa
+// Hạt hiệu ứng. Hình hạt: 0 tròn, 1 sao, 2 giấy màu, 3 cánh hoa, 4 bông tuyết, 5 lá phong, 6 nốt nhạc, 7 đồng tiền, 8 trái tim, 9 bong bóng. Từ 6 trở lên luôn đứng thẳng
 import * as THREE from 'three';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -17,6 +17,14 @@ void main(){vec2 p=gl_PointCoord-.5;float c=cos(vR),s=sin(vR);p=vec2(c*p.x-s*p.y
 if(vS<.5)a=1.-smoothstep(.36,.5,length(p));
 else if(vS<1.5){float e=.19+.27*pow(abs(cos(atan(p.y,p.x)*2.5)),3.);a=1.-smoothstep(e-.01,e+.03,length(p));col=mix(col,vec3(.17,.05,.07),smoothstep(e-.09,e-.035,length(p))*.8);}
 else if(vS<2.5)a=step(abs(p.x),.42)*step(abs(p.y),.2);
+else if(vS>3.5){float r=length(p),e;
+if(vS<4.5){float k=mod(atan(p.y,p.x),1.0472)-.5236;vec2 q=r*vec2(cos(k),abs(sin(k)));e=q.x<.46?q.y-.035:1.;if(q.x>.2&&q.x<.4)e=min(e,abs(q.y-(q.x-.2)*.75)-.03);a=1.-smoothstep(0.,.02,e);}
+else if(vS<5.5){float t=abs(atan(p.x,-p.y)),k=1.-abs(fract(t+.5)-.5)*2.;e=r-.12-(.35-.075*t)*k;a=1.-smoothstep(-.01,.02,e);if(abs(p.x)<.022&&p.y>0.&&p.y<.47)a=1.;col=mix(col,vec3(.35,.05,.05),(1.-smoothstep(.0,.025,abs(k-1.)*r))*.35);}
+else if(vS<6.5){e=length((p-vec2(-.1,.27))/vec2(.17,.125))-1.;a=1.-smoothstep(-.05,.1,e);if(abs(p.x-.045)<.03&&p.y>-.42&&p.y<.28)a=1.;if(p.x>.04&&p.x<.3&&abs(p.y+.36-(p.x-.04)*.9)<.075)a=1.;}
+else if(vS<7.5){a=1.-smoothstep(.4,.44,r);col=mix(col,vec3(.55,.3,.05),max(smoothstep(.34,.37,r),1.-smoothstep(.02,.04,abs(r-.25)))*.75);}
+else if(vS<8.5){vec2 q=vec2(p.x,.04-p.y)*2.7;e=dot(q,q)-1.;a=1.-smoothstep(-.02,.06,e*e*e-q.x*q.x*q.y*q.y*q.y);col=mix(col,vec3(1.),(1.-smoothstep(.04,.08,length(p-vec2(-.17,-.16))))*.8);}
+else{a=(1.-smoothstep(.44,.48,r))*(.22+.78*smoothstep(.33,.42,r));float s=1.-smoothstep(.05,.09,length(p-vec2(-.16,-.17)));a=max(a,s);col=mix(col,vec3(1.),s);}
+}
 else{float w=.27*(1.-pow(abs(p.y*2.1),2.))*(1.+p.y);a=1.-smoothstep(w-.03,w+.01,abs(p.x));a*=1.-smoothstep(.02,.05,p.y-.38+max(0.,.1-abs(p.x)));col=mix(col,vec3(1.),smoothstep(.1,-.4,p.y)*.6);}
 if(a*vA<.02)discard;gl_FragColor=vec4(col,a*vA);
 #include <colorspace_fragment>
@@ -29,14 +37,15 @@ if(a*vA<.02)discard;gl_FragColor=vec4(col,a*vA);
   return {
     points,
     scale(h, fov) { mat.uniforms.scale.value = h / 2 / Math.tan(fov * Math.PI / 360); },
-    emit(p, { n = 10, spread = 3, up = 2, life = 1, s = 0.3, g = -7, colors = ['#fff'], shape = 0, r = 0 }) {
+    emit(p, { n = 10, spread = 3, up = 2, life = 1, s = 0.3, g = -7, colors = ['#fff'], shape = 0, r = 0, ball }) { // ball: nổ tròn đều mọi phía như pháo hoa
       for (let i = 0; i < n; i++) {
-        const j = head, a = Math.random() * 6.28, v = spread * Math.sqrt(Math.random());
+        const j = head, a = Math.random() * 6.28, y = ball ? rand(-1, 1) : 0, v = spread * (ball ? Math.sqrt(1 - y * y) : Math.sqrt(Math.random()));
         head = (head + 1) % PN;
         pt.position.set([p.x + rand(-r, r), p.y + rand(-r, r) / 2, p.z + rand(-r, r)], j * 3);
         new THREE.Color(colors[Math.random() * colors.length | 0]).toArray(pt.color, j * 3);
-        pt.shape[j] = shape; pt.rot[j] = a;
-        live[j] = { age: 0, max: life * rand(0.6, 1.3), v: [Math.cos(a) * v, up * rand(0.5, 1.5), Math.sin(a) * v], g, s: s * rand(0.6, 1.4), spin: rand(-6, 6) };
+        const calm = shape > 5 ? 0.06 : 1; // hình có trên có dưới thì chỉ lắc nhẹ
+        pt.shape[j] = shape; pt.rot[j] = calm < 1 ? (a - 3.14) * calm : a;
+        live[j] = { age: 0, max: life * rand(0.6, 1.3), v: [Math.cos(a) * v, ball ? spread * y : up * rand(0.5, 1.5), Math.sin(a) * v], g, s: s * rand(0.6, 1.4), spin: rand(-6, 6) * calm };
       }
     },
     step(dt) {
@@ -109,5 +118,5 @@ export function ribbon(scene, camera, maps) {
   };
 }
 // Vệt bước chân theo món đang dùng
-export const trailOf = ({ id, colors, shape }) => (id === 'bui' ? { n: 3, spread: 2, up: 0.8, life: 0.6, s: 0.42, g: 1, r: 0.3 }
-  : { n: 9, spread: 2.2, up: 2.4, life: 1.1, s: shape === 0 ? 0.24 : 0.42, g: shape === 0 ? -1 : -4, r: 0.35, colors, shape });
+export const trailOf = ({ id, colors, shape, g = shape === 0 ? -1 : -4 }) => (id === 'bui' ? { n: 3, spread: 2, up: 0.8, life: 0.6, s: 0.42, g: 1, r: 0.3 }
+  : { n: 9, spread: 2.2, up: 2.4, life: 1.1, s: shape === 0 ? 0.24 : 0.42, g, r: 0.35, colors, shape });

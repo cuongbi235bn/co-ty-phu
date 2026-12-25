@@ -2,7 +2,7 @@
 // Toạ độ trong khu đất: x từ -0.75 tới 0.75, z từ -0.5 (xa) tới 0.5 (gần), y = 0 là mặt đất.
 import * as THREE from 'three';
 import { SPH, BEAD, CYL, OCT, CONE, HIP, BOX, ROCK, GABLE, KITE, TAPER, HOOP, TUBE, bake, cached, both, around, karst, palm, tree, bridge, khueVanCac, benThanh } from './models.js';
-import { TEAM, INK, GOLD } from './paint.js';
+import { TEAM, INK, GOLD, EDGE } from './paint.js';
 import { BOARD } from './board.js';
 
 const PI = Math.PI, LINE = 0.02, GROUND = 0.12;
@@ -56,7 +56,7 @@ const bob = (o, t) => { o.position.y = (o.userData.y ??= o.position.y) + Math.si
 const ride = (x0, y0, x1, y1, off = 0) => (o, t) => { const k = 0.5 - Math.cos(t * 0.5 + off) / 2; o.position.x = x0 + (x1 - x0) * k; o.position.y = y0 + (y1 - y0) * k; }; // cabin cáp treo
 const cabin = c => [[BOX, c, [0, -0.1, 0], [0.16, 0.13, 0.1], undefined, 0.014], [BOX, GLASS, [0, -0.08, 0.052], [0.11, 0.06, 0.01], undefined, 0], [BOX, INK, [0, -0.015, 0], [0.014, 0.06, 0.014], undefined, 0]];
 
-/* make(cấp, màu chủ đất) trả về các nhóm khối, xếp từ dưới lên vì thợ xây theo đúng thứ tự này. live là phần chuyển động, air là hạt bay ở cấp 5 */
+/* make(cấp) trả về các nhóm khối, xếp từ dưới lên vì thợ xây theo đúng thứ tự này. live là phần chuyển động, air là hạt bay ở cấp 5 */
 const SITE = {
   1: { land: 'nuoc', // Cà Mau: rừng đước, nhà sàn và biểu tượng con thuyền ở Đất Mũi
     make: n => [mangrove(-0.6, -0.3, 1.1), stilts(-0.4, 0.2, 0.56, 0.44, 0.12), hut(-0.4, 0.18, 0.95, 0.16),
@@ -258,9 +258,12 @@ export const landOf = i => siteOf(i)?.land;
 // Nền đất viền màu chủ, trên nền là công trình. bare: chỉ công trình, để in lên mặt ô
 const plate = (land, c) => [box(c, 0, 0, 0, 1.6, 0.09, 1.14), box(SOIL[land], 0, 0.085, 0, 1.5, 0.03, 1.04, 0),
   ...(land === 'bien' ? [box('#e9fbf6', 0, 0.09, -0.26, 1.5, 0.03, 0.52, 0), box(WATER, 0, 0.092, -0.3, 1.5, 0.032, 0.44, 0)] : land === 'nuoc' ? [[-0.5, 0.1], [0.2, 0.24], [0.56, -0.02], [-0.1, -0.1]].map(([x, z]) => box('#c9f3f2', x, 0.092, z, 0.2, 0.025, 0.02, 0)) : [])];
+// Có chủ thì mái nhà lợp màu chủ, công trình không có mái thì cắm cờ màu chủ. GABLE không xoay là đầu hồi hoặc trán tường (front) nên giữ màu gốc
+const isRoof = ([g, , , , r]) => g === HIP || (g === GABLE && r);
+const dress = (list, c) => (!c ? list : list.some(isRoof) ? list.map(p => (isRoof(p) ? [p[0], c, ...p.slice(2)] : p)) : [...list, ...flag(-0.64, 0, 0.42, 0.66, c, 0.4)]);
 export function landmark(i, n, team, bare, map = shownMap) {
-  const { land, make, live } = siteOf(i, map), color = TEAM[team] ?? '#ffe7a3', root = new THREE.Group();
-  root.body = cached(`o${map}${i} ${n} ${team} ${!!bare}`, () => small([...(bare ? [] : plate(land, color)), ...(BOARD[i].house && !n ? [] : mini(make(n, color).filter(Boolean).flat(), 0, 0, 1, GROUND))])); // đất trống thì chỉ có nền
+  const { land, make, live } = siteOf(i, map), color = TEAM[team] ?? EDGE, root = new THREE.Group();
+  root.body = cached(`o${map}${i} ${n} ${team} ${!!bare}`, () => small([...(bare ? [] : plate(land, color)), ...(BOARD[i].house && !n ? [] : mini(dress(make(n).filter(Boolean).flat(), TEAM[team]), 0, 0, 1, GROUND))])); // đất trống thì chỉ có nền
   root.live = (BOARD[i].house && !n ? [] : live?.(n) ?? []).map(([key, parts, [x, y, z], move]) => {
     const o = cached(`l${key}`, () => small(parts()));
     o.position.set(x, y + GROUND, z); root.add(o);
@@ -272,7 +275,7 @@ export function landmark(i, n, team, bare, map = shownMap) {
 export const airOf = i => siteOf(i).air ?? [0, 1, 0, { colors: ['#fff', '#ffe27a'], shape: 1 }];
 // Số khối đầu giữ nguyên khi lên từ cấp a tới cấp b, thợ xây tiếp từ chỗ đó
 export function kept(i, a, b) {
-  const [was, now] = [a, b].map(n => (n ? [...plate(siteOf(i).land, ''), ...siteOf(i).make(n, '').filter(Boolean).flat()].map(p => String(p.slice(1))) : [])), k = now.findIndex((p, j) => p !== was[j]);
+  const [was, now] = [a, b].map(n => (n ? [...plate(siteOf(i).land, ''), ...siteOf(i).make(n).filter(Boolean).flat()].map(p => String(p.slice(1))) : [])), k = now.findIndex((p, j) => p !== was[j]);
   return k < 0 ? now.length : k;
 }
 

@@ -4,7 +4,7 @@ import {
   SITES, RED, CREAM, YELLOW, DARK, WOOD, STONE, LEAF, LIGHT, GLASS, BRICK, THATCH, WATER,
   box, cyl, cone, oct, hip, front, roof, ball, dot, rod, mini, row, holes, house, tube, coconut, round, pine, sampan, flag, lamps, flowers, umbrella, bob,
 } from './landmarks.js';
-import { INK, GOLD, path, dot as disc, around as spin, meadow, river } from './paint.js';
+import { INK, GOLD, MAT, path, dot as disc, around as spin, meadow, river } from './paint.js';
 
 const PI = Math.PI, LINE = 0.02;
 const PINK = '#ffb7cf', ROSE = '#ff8fb5', SON = '#e2452f', SLATE = '#56607a', SNOW = '#f7fbff', PLASTER = '#fffaf0', JADE = '#5fae9a', MAPLE = '#e2522f', BRONZE = '#6fae9a';
@@ -222,6 +222,27 @@ function rock5(x, z) { return [[ROCK, '#8fa88f', [x, 0.16, z], [0.16, 0.24, 0.12
 const STREAM = [[-0.8, -8.8], [0.2, -6.2], [2.9, -4.3], [5, -1.6], [5.1, 1.2], [3.6, 4], [0.4, 5.1], [-0.4, 8.8]];
 const big = (list, x, z, k, y = 0) => mini(list, x, z, k, y).map(p => { p[5] = (p[5] ?? LINE) && 0.032; return p; }); // phóng to thì viền cũng đậm lên
 export const nhat = {
+  mat(c) { // chiếu tatami, viền vải chàm in sóng seigaiha, bốn góc có gia huy hoa anh đào
+    const E = 14.3, w = E / 5, r = E / 26;
+    spin(c, 4, () => {
+      for (let i = 0; i < 10; i++) { // từng tấm chiếu, nẹp vải chạy dọc hai mép
+        const x = -E + i * w;
+        path(c, `M${x} ${E}h${w}V12h${-w}Z`, i % 2 ? '#c5cd84' : '#d9dc9c');
+        for (let z = 12; z < E; z += 0.13) path(c, `M${x} ${z}h${w}`, null, 0.035, 'rgba(110,122,52,.38)');
+        if (i) { path(c, `M${x} 12V${E}`, null, 0.42, '#2f5d50'); path(c, `M${x} 12V${E}`, null, 0.05); for (const k of [-0.12, 0.12]) for (let z = 12.1; z < E; z += 0.24) disc(c, x + k, z, 0.045, GOLD); }
+      }
+      c.save(); c.beginPath(); c.rect(-MAT, E, 2 * MAT, MAT - E); c.clip();
+      for (let k = 0; k < 7; k++) for (let x = -MAT - (k % 2) * r; x < MAT + r; x += 2 * r) [1, 0.66, 0.32].forEach(s => disc(c, x, E + k * r / 2, r * s, '#2b4a86', 0.07, '#e4eef5'));
+      c.restore(); path(c, `M${-E} ${E}H${E}`, null, 0.1);
+    });
+    c.lineJoin = 'miter'; c.lineWidth = 0.3; c.strokeStyle = INK; c.strokeRect(0.15 - MAT, 0.15 - MAT, 2 * MAT - 0.3, 2 * MAT - 0.3);
+    spin(c, 4, () => {
+      c.save(); c.translate(14.05, 14.05);
+      disc(c, 0, 0, 1.12, '#2b4a86', 0.09); disc(c, 0, 0, 0.95, null, 0.07, '#e4eef5');
+      spin(c, 5, () => path(c, 'M0 0C-.4-.22-.4-.6-.13-.8L0-.66.13-.8C.4-.6.4-.22 0 0Z', PINK, 0.035)); spin(c, 5, () => path(c, 'M0 0V-.3', null, 0.04, SON)); disc(c, 0, 0, 0.1, GOLD, 0.03);
+      c.restore();
+    });
+  },
   ground(c) {
     meadow(c, ['#8cc88f', '#a9d67c', '#c6de78'], 11, STREAM, ['#fff', '#ffb7cf', '#ff8fb5']);
     for (const [x, z, r] of [[-6.4, 6.5, 1.5], [6.9, 6.3, 1.35]]) { // vườn cát cào vòng

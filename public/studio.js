@@ -4,6 +4,7 @@ import { figure, gear, die, dressDie, pose, toon, still, robot } from './models.
 import { landmark, shownMap } from './landmarks.js';
 import { particles, trailOf } from './particles.js';
 import { itemOf } from './shop.js';
+import { CANH, paintCanh } from './canh.js';
 import { point } from './ui.js';
 
 const FOV = 24;
@@ -14,9 +15,10 @@ function lit(options) {
   return { r, s, c: new THREE.PerspectiveCamera(FOV, 1, 0.1, 40) };
 }
 let photo;
-function shoot(obj, from, at) {
-  if (!photo) { photo = lit({ preserveDrawingBuffer: true }); photo.r.setSize(256, 256, false); }
+function shoot(obj, from, at, size = 256) {
+  photo ??= lit({ preserveDrawingBuffer: true });
   const { r, s, c } = photo;
+  if (r.domElement.width !== size) r.setSize(size, size, false);
   c.position.copy(from); c.lookAt(at);
   s.add(obj); r.render(s, c); s.remove(obj);
   return r.domElement;
@@ -25,7 +27,7 @@ const pose3 = obj => shoot(obj, new THREE.Vector3(0.55, 1.5, 4.6), new THREE.Vec
 export const person = (look, team) => pose3(figure(look, team));
 
 const album = new Map();
-const keep = (key, take) => { if (!album.has(key)) album.set(key, take().toDataURL()); return album.get(key); };
+const keep = (key, take, ...kind) => { if (!album.has(key)) album.set(key, take().toDataURL(...kind)); return album.get(key); };
 export const portrait = (look, team) => keep(`${look.figure} ${look.hat} ${look.back} ${team}`, () => person(look, team));
 
 export const machine = () => keep('may', () => pose3(robot()));
@@ -53,6 +55,12 @@ function frame(obj, far, x, y) { // lùi máy vừa đủ để món đồ nằm
 // Ảnh công trình của một ô: bare để in lên mặt ô, còn lại dùng trong thẻ đất
 export const scenery = (i, bare) => frame(landmark(i, 5, -1, bare), bare ? 1.72 : 1.95, 0.12, 0.5);
 export const sight = (i, n, map = shownMap) => keep(`o${map}${i} ${n}`, () => frame(landmark(i, n, -1, false, map), 2.15, 0.2, 0.62));
+
+// Phông nền dưới dạng nền CSS. shape: 'wide' hoặc 'tall'. Phông mặc định và chỗ trống thì không có, style.css vẽ tia nắng
+export const backdrop = (id, shape) => (Object.hasOwn(CANH, id) ? `--canh:url(${keep(`canh ${id} ${shape}`, () => paintCanh(id, shape, ([map, i]) => {
+  const obj = landmark(i, 5, -1, true, map).body, box = new THREE.Box3().setFromObject(obj), at = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), d = size.length() * 2.4;
+  return { img: shoot(obj, at.clone().add(new THREE.Vector3(0.1, 0.16, 1).setLength(d)), at, 640), v: 2 * d * Math.tan(FOV * Math.PI / 360), h: size.y };
+}), 'image/jpeg', 0.9)})` : '');
 
 /* Phòng thử đồ: kéo để xoay */
 let room;

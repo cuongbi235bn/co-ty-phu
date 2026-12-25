@@ -6,8 +6,10 @@ import { promisify } from 'node:util';
 import { join, extname } from 'node:path';
 import { Server } from 'socket.io';
 import { RuleError } from './game.js';
+import { limit } from './auth.js';
 import { openRooms, cleanName, fail } from './rooms.js';
 import { openStore } from './store.js';
+import { isFriend } from './public/shop.js';
 
 const PUBLIC = join(import.meta.dirname, 'public');
 const THREE = join(import.meta.dirname, 'node_modules/three');
@@ -18,7 +20,7 @@ const FILES = new Map([
   ['RoundedBoxGeometry.js', join(THREE, 'examples/jsm/geometries/RoundedBoxGeometry.js')],
   ['BufferGeometryUtils.js', join(THREE, 'examples/jsm/utils/BufferGeometryUtils.js')],
 ]);
-const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
+const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 const zip = promisify(gzip);
 const http = createServer(async (req, res) => {
@@ -43,22 +45,15 @@ setInterval(store.clean, 3600_000).unref();
 // shortcut: phòng chỉ nằm trong RAM, server khởi động lại là mất ván. Cần giữ ván qua lần deploy thì lưu ra SQLite.
 const { connect } = openRooms(store);
 
-// Chặn dò mật khẩu và tạo hồ sơ hàng loạt.
 // shortcut: đếm theo địa chỉ kết nối trực tiếp, đặt server sau proxy thì cả làng chung một hạn mức. Khi đó đọc IP từ header của proxy.
-const limits = new Map();
-function limit(socket, kind, max, minutes) {
-  const key = kind + socket.handshake.address, now = Date.now();
-  if (!(limits.get(key)?.until > now)) limits.set(key, { n: 0, until: now + minutes * 60_000 });
-  if (++limits.get(key).n > max) fail('Thử quá nhiều lần, đợi vài phút nhé');
-}
-setInterval(() => { for (const [k, v] of limits) if (v.until < Date.now()) limits.delete(k); }, 60_000).unref();
+const slow = (socket, kind, max, minutes) => limit(kind + socket.handshake.address, max, minutes);
 
 // Mỗi kết nối gắn với một hồ sơ. Máy mới vào thì được tạo hồ sơ khách.
 io.use((socket, next) => {
   try {
     const uid = store.resume(socket.handshake.auth.token);
     if (uid) socket.data.uid = uid;
-    else { limit(socket, 'guest', 60, 10); Object.assign(socket.data, store.guest()); }
+    else { slow(socket, 'guest', 60, 10); Object.assign(socket.data, store.guest()); }
     next();
   } catch (e) { next(e instanceof RuleError ? e : new Error('Máy chủ gặp lỗi, thử lại nhé')); }
 });
@@ -67,7 +62,7 @@ io.on('connection', socket => {
   const { on, free, sendMe } = connect(socket);
   const switchTo = ({ uid, token }) => { socket.data.uid = uid; sendMe(socket, token); };
   on('register', async ({ login, password, name }) => {
-    limit(socket, 'auth', 20, 15);
+    slow(socket, 'auth', 20, 15);
     const { uid } = socket.data, called = cleanName(name);
     await store.register(uid, login, password);
     store.change(uid, user => { user.name = called; });
@@ -75,12 +70,21 @@ io.on('connection', socket => {
   });
   on('login', async ({ login, password }) => {
     free();
-    limit(socket, 'auth', 20, 15);
+    slow(socket, 'auth', 20, 15);
     const session = await store.login(login, password);
     free(); // có thể đã vào phòng trong lúc chờ băm mật khẩu
     switchTo(session);
   });
-  on('logout', ({ token, guest }) => { free(); limit(socket, 'guest', 60, 10); store.logout(token); switchTo(store.back(guest)); });
+  on('invite', ({ ma }) => { // mời bạn đang mở game vào phòng mình đang ngồi
+    const { uid, room } = socket.data, me = store.get(uid), friend = me.friends.find(f => f.ma === ma) ?? fail('Người này không có trong danh sách bạn');
+    if (!room) fail('Bạn chưa vào phòng');
+    slow(socket, 'invite', 60, 10);
+    const theirs = [...io.sockets.sockets.values()].filter(s => { const u = store.get(s.data.uid); return u.ma === ma && isFriend(u, me.ma); });
+    if (!theirs.length) fail(`${friend.name} chưa mở game, gửi link mời nhé`);
+    if (theirs.some(s => s.data.room)) fail(`${friend.name} đang ở trong phòng khác`);
+    for (const s of theirs) s.emit('invite', { name: me.name, code: room.code });
+  });
+  on('logout', ({ token, guest }) => { free(); slow(socket, 'guest', 60, 10); store.logout(token); switchTo(store.back(guest)); });
 });
 
 const port = process.env.PORT || 3210;

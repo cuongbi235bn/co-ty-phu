@@ -6,7 +6,7 @@ import {
   box, cyl, cone, oct, hip, front, roof, ball, dot, rod, mini, row, holes, house, round, pine, flag, flowers, umbrella, bob, wave,
 } from './landmarks.js';
 import { truss } from './nhat.js';
-import { INK, GOLD, path, dot as disc, meadow, river } from './paint.js';
+import { INK, GOLD, MAT, path, dot as disc, around as spin, meadow, river } from './paint.js';
 
 const PI = Math.PI, LINE = 0.02;
 const NAVY = '#2b3f8f', GREY = '#b9b4ab', SAND = '#e9c98a', HONEY = '#f0d49a', SLATE = '#6d7488', VERD = '#5fae9a', LAWN = '#6fbf5a', WHITE = '#fffaf0', BEIGE = '#dcc79c', POST = '#d8322c';
@@ -235,6 +235,21 @@ const THAMES = [[8.8, -4.6], [6.6, -3.2], [5.2, -0.6], [5.1, 1.6], [3.4, 4], [0.
 const big = (list, x, z, k, y = 0) => mini(list, x, z, k, y).map(p => { p[5] = (p[5] ?? LINE) && 0.032; return p; });
 const eye = () => [[HOOP(0.5, 0.018), '#fff', [0, 0.6, 0], undefined, undefined, 0.012], [HOOP(0.44, 0.01), '#fff', [0, 0.6, 0], undefined, undefined, 0.008], ...row(8, (_, i) => [BOX, '#dfe8ee', [0, 0.6, 0], [0.98, 0.008, 0.008], [0, 0, i * PI / 8], 0]), ...around(16, (a, b) => ball(GLASS, a * 0.55, 0.6 + b * 0.55, 0.01, 0.045, 0.034, 0.034, 0.01)), ...both(k => [rod('#fff', 0.026, [k * 0.3, 0, -0.16], [0, 0.6, -0.04], 0.012)]), ball(POST, 0, 0.6, 0.02, 0.05, 0.05, 0.03, 0.01), box(STONE, 0, 0, 0, 0.7, 0.05, 0.36)];
 export const anh = {
+  mat(c) { // chăn dạ kẻ ca-rô Scotland, tua len bốn phía
+    const E = 14.8, P = E / 6;
+    c.lineCap = 'round';
+    spin(c, 4, () => { for (const [w, color] of [[0.24, INK], [0.13, '#fff1d2']]) for (let i = 0; i <= 80; i++) path(c, `M${(i / 40 - 1) * (E - 0.1)} 14.6V${MAT - 0.16 - i % 2 * 0.1}`, null, w, color); });
+    c.lineCap = 'butt'; c.lineJoin = 'miter';
+    const cloth = `M${-E} ${-E}H${E}V${E}H${-E}Z`;
+    c.save(); c.clip(new Path2D(cloth)); path(c, cloth, '#2f4f94');
+    for (const alpha of [1, 0.55]) { // sợi dọc rồi tới sợi ngang, chỗ đè lên nhau thì pha màu
+      c.globalAlpha = alpha;
+      for (let i = -7; i < 7; i++) for (const [at, w, color] of [[0.5, 0.44, '#2c8f5f'], [0.5, 0.07, '#fff6dc'], [0.34, 0.03, INK], [0.66, 0.03, INK], [0.12, 0.05, '#e2402f'], [0.88, 0.05, '#e2402f'], [0, 0.05, GOLD]]) path(c, `M${(i + at) * P} ${-E}V${E}`, null, w * P, color);
+      c.rotate(PI / 2);
+    }
+    c.globalAlpha = 0.1; for (let x = -2 * E; x < 2 * E; x += 0.16) path(c, `M${x} ${-E}l${2 * E} ${2 * E}`, null, 0.06, '#fff'); // thớ vải dệt chéo
+    c.restore(); path(c, cloth, null, 0.14);
+  },
   ground(c) {
     meadow(c, ['#8fce7a', '#9ed677', '#b4dd7c'], 21, THAMES, ['#fff', '#ffe27a', '#ff9db4']);
     const fields = [[-8.4, 2.6, 3, 1.9, '#d9dc6f'], [-5.2, 2.9, 2, 1.6, '#7cc26a'], [-8.4, 4.8, 2, 1.7, '#86c96f'], [-8.4, 6.8, 2.6, 1.6, '#e4d865'], [-1.9, -8.4, 2.6, 1.7, '#d9dc6f'], [-3, -4.6, 1.8, 1.4, '#7cc26a'], [1.2, -5.9, 2, 1.5, '#86c96f']];

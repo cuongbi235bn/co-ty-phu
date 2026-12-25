@@ -85,10 +85,10 @@ export function flyCoins([x, y], el, n) {
   }
 }
 // Hộp hỏi thay cho confirm() và prompt(), hai hàm này bị chặn khi game nằm trong trang khác. Có link thì chỉ hiện link để chép.
-export const sure = (text, yes, link) => new Promise(done => {
+export const sure = (text, yes, link, no = link ? 'Đóng' : 'Ở lại') => new Promise(done => {
   const box = h('dialog', { class: 'sure', 'aria-label': text, onclose: () => { document.body.append($('toast')); box.remove(); done(box.returnValue === 'yes'); } },
     h('div', { class: 'body' }, h('div', { class: 'say' }, tile(link ? 'link' : 'hoi'), h('p', {}, text)), link && h('input', { value: link, readonly: true, 'aria-label': 'Link mời', onfocus: e => e.target.select() }),
-      h('div', { class: 'row' }, button('no', link ? 'Đóng' : 'Ở lại', () => box.close()), yes && button('yes', yes, () => box.close('yes'), { class: 'primary' }))));
+      h('div', { class: 'row' }, button('no', no, () => box.close()), yes && button('yes', yes, () => box.close('yes'), { class: 'primary' }))));
   document.body.append(box);
   box.showModal();
 });

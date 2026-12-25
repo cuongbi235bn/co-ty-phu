@@ -5,12 +5,17 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { newGame, act, timeout, touch, cleanSettings, RuleError } from './game.js';
 import { decide } from './bot.js';
 import { MAX_PLAYERS, boardOf, owned, worth } from './public/board.js';
-import { ITEMS, SLOTS, TITLES, MIN_ROUNDS, wear, claim, level, progress, titleName, finishGame } from './public/shop.js';
+import { ITEMS, SLOTS, TITLES, MIN_ROUNDS, TOGETHER, MAX_FRIENDS, isFriend, wear, claim, owed, newDay, level, progress, titleName, finishGame } from './public/shop.js';
 
 const MAX_ROOMS = 1000;
 const LOBBY_GRACE = 3 * 60_000; // đủ lâu để chủ phòng chuyển sang app khác gửi link rồi quay lại mà không mất phòng
 const EMPTY_ROOM = 10 * 60_000; // phòng không còn ai thì xóa
+const QUIET = new Set(['chat', 'mic', 'voice', 'friend', 'invite']); // những việc không được đặt lại giờ của máy
 export const fail = msg => { throw new RuleError(msg); };
+export const cleanName = raw => {
+  const name = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim().slice(0, 14) : '';
+  return name || fail('Nhập tên của bạn');
+};
 const online = room => room.players.filter(p => p.socket); // chỉ tính người thật
 const humans = room => room.players.filter(p => !p.bot);
 const hostOf = room => online(room)[0] ?? humans(room)[0];
@@ -19,19 +24,25 @@ export function openRooms(store, changed = () => {}) { // changed(): có phòng 
   const rooms = new Map();
 
   /* Hồ sơ gắn với chỗ ngồi */
-  const card = user => ({ look: user.gear, title: titleName(user.title), level: level(user.stats).level });
-  const sendMe = (socket, token) => socket.emit('me', { user: store.get(socket.data.uid), token });
-  function payOut(room) { // cộng xu một lần khi ván xong
+  const card = user => ({ ma: user.ma, look: user.gear, title: titleName(user.title), level: level(user.stats).level });
+  function sendMe(socket, token) {
+    const { uid } = socket.data, late = owed(store.get(uid)); // late: xu hôm trước quên nhận, vừa cộng xong
+    if (late) store.change(uid, newDay);
+    socket.emit('me', { user: store.get(uid), token, late });
+  }
+  function payOut(room) { // mỗi người được cộng xu một lần: lúc phá sản, để rời phòng sớm vẫn có xu, hoặc lúc ván xong
     const g = room.game;
-    if (g?.phase !== 'over' || g.rewards) return;
-    g.rewards = {};
+    if (!g) return;
+    g.rewards ??= {};
     if (g.round < MIN_ROUNDS) return;
-    const solo = g.players.filter(p => !p.bot).length < 2;
     for (const { id, uid, socket } of humans(room)) {
       const p = g.players.find(x => x.id === id), land = owned(g, id);
+      if (id in g.rewards || !(p.dead || g.phase === 'over')) continue;
+      g.rewards[id] = null;
       if (p.away) continue; // bỏ máy đi thay tới cuối thì không có thưởng
+      const solo = !g.players.some(o => o !== p && !o.bot && (o.left ?? TOGETHER) >= TOGETHER);
       g.rewards[id] = store.change(uid, user => finishGame(user, {
-        won: g.winner.id === id, solo, worth: worth(g, p), hotels: p.hotels, classic: g.settings.build === 'set',
+        won: g.winner?.id === id, solo, duel: g.players.length < 3, worth: worth(g, p), gain: worth(g, p) - g.settings.cash, hotels: p.hotels, classic: g.settings.build === 'set',
         regions: new Set(land.map(i => boardOf(g.settings)[i].region).filter(Boolean)).size,
       }));
       if (socket) sendMe(socket);
@@ -44,11 +55,11 @@ export function openRooms(store, changed = () => {}) { // changed(): có phòng 
   function addBot(room) {
     const name = pick(BOT_NAMES.filter(n => !room.players.some(p => p.name === n)));
     const used = room.players.map(p => p.look.figure);
-    const look = Object.fromEntries(Object.keys(SLOTS).map(slot => [slot, pick(ITEMS.filter(i => i.slot === slot && !used.includes(i.id))).id]));
+    const look = Object.fromEntries(Object.keys(SLOTS).map(slot => [slot, pick(ITEMS.filter(i => i.slot === slot && i.price < Infinity && !used.includes(i.id))).id]));
     addPlayer(room, { name, bot: true, look, title: 'Máy' });
   }
   // Thời gian trình duyệt cần để diễn xong nước vừa rồi, để máy không đi chồng lên hoạt ảnh.
-  const showTime = g => g.moves.reduce((ms, m) => ms + (m.card ? 2300 : m.train ? 3600 : m.walk ? 2000 : m.robin !== undefined ? 1600 : m.loot || m.stamps ? 1500 : 1050), 1800);
+  const showTime = g => g.moves.reduce((ms, m) => ms + (m.card ? 2300 : m.done !== undefined ? 4400 : m.train ? 3600 : m.walk ? 2000 : m.robin !== undefined ? 1600 : m.loot || m.stamps ? 1500 : 1050), 1800);
   function think(room) {
     const g = room.game;
     const ready = room.players.flatMap(p => { const move = p.bot && decide(g, p.id); return move ? [[p.id, ...move]] : []; });
@@ -64,7 +75,7 @@ export function openRooms(store, changed = () => {}) { // changed(): có phòng 
     const g = room.game;
     const state = {
       code: room.code, now: Date.now(), settings: room.settings, host: hostOf(room)?.id, game: g, chat: room.chat,
-      players: room.players.map(({ id, name, token, look, title, level, bot, socket }) => ({ id, name, token, look, title, level, bot: !!bot, online: !!(socket || bot) })),
+      players: room.players.map(({ id, ma, name, token, look, title, level, bot, socket, asked, mic }) => ({ id, ma, name, token, look, title, level, asked, mic: !!(socket && mic), bot: !!bot, online: !!(socket || bot) })),
     };
     for (const p of online(room)) p.socket.emit('state', state);
     if (g) g.moves = []; // nước đi chỉ gửi một lần để khỏi diễn lại
@@ -104,11 +115,6 @@ export function openRooms(store, changed = () => {}) { // changed(): có phòng 
     return code;
   }
 
-  const cleanName = raw => {
-    const name = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim().slice(0, 14) : '';
-    return name || fail('Nhập tên của bạn');
-  };
-
   function unseat(socket) {
     delete socket.data.room;
     delete socket.data.player;
@@ -123,6 +129,7 @@ export function openRooms(store, changed = () => {}) { // changed(): có phòng 
     room.idle = null;
     p.socket = socket;
     p.uid = socket.data.uid;
+    p.mic = false;
     Object.assign(socket.data, { room, player: p });
     return { code: room.code, id: p.id, secret: p.secret };
   }
@@ -146,7 +153,7 @@ export function openRooms(store, changed = () => {}) { // changed(): có phòng 
         reply({ error: e instanceof RuleError ? e.message : 'Máy chủ gặp lỗi, thử lại nhé' });
       }
       const { room, player } = socket.data;
-      if (event !== 'chat' && room && player.socket === socket) sync(room); // nhắn tin không được đặt lại giờ của máy
+      if (!QUIET.has(event) && room && player.socket === socket) sync(room);
     });
     const seat = () => {
       const { room, player } = socket.data;
@@ -253,6 +260,37 @@ export function openRooms(store, changed = () => {}) { // changed(): có phòng 
       room.chat.push({ n: (room.chat.at(-1)?.n ?? 0) + 1, id: player.id, name: player.name, token: player.token, text: said });
       if (room.chat.length > 30) room.chat.shift();
       share(room);
+    });
+
+    /* Bạn bè: một người ngỏ lời, người kia bấm lại thì hai bên có nhau trong danh sách */
+    on('friend', ({ id }) => {
+      const { room, player } = seat(), other = online(room).find(p => p.id === id && p !== player) ?? fail('Người này không còn trong phòng');
+      const pair = [player, other], [me, them] = pair.map(p => store.get(p.uid));
+      if (isFriend(me, them.ma)) return;
+      if (!other.asked?.includes(player.id) && !isFriend(them, me.ma)) {
+        player.asked = [...new Set(player.asked).add(id)];
+        return share(room);
+      }
+      if ([me, them].some(u => u.friends.length >= MAX_FRIENDS)) fail(`Mỗi người chỉ có tối đa ${MAX_FRIENDS} bạn`);
+      for (const [p, f] of [[player, them], [other, me]]) {
+        store.change(p.uid, user => { if (!isFriend(user, f.ma)) user.friends.push({ ma: f.ma, name: f.name, figure: f.gear.figure }); });
+        sendMe(p.socket);
+        p.asked = p.asked?.filter(x => !pair.some(q => q.id === x));
+      }
+      share(room);
+    });
+    on('unfriend', ({ ma }) => edit(user => { user.friends = user.friends.filter(f => f.ma !== ma); }));
+
+    /* Mic: ở đây chỉ báo ai đang bật và chuyển hộ lời bắt tay, tiếng nói đi thẳng giữa các máy (public/voice.js) */
+    on('mic', ({ on }) => {
+      const { room, player } = seat();
+      player.mic = on === true;
+      share(room);
+    });
+    on('voice', ({ to, type, sdp }) => {
+      const { room, player } = seat(), other = online(room).find(p => p.id === to && p !== player);
+      if (!other || !['offer', 'answer'].includes(type) || typeof sdp !== 'string' || sdp.length > 9000) fail('Chưa nối được tiếng');
+      other.socket.emit('voice', { from: player.id, type, sdp });
     });
 
     on('lobby', () => {

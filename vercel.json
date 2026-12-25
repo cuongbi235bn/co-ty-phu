@@ -2,5 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "buildCommand": "node artifact/build.js --vercel",
-  "outputDirectory": "artifact/vercel"
+  "outputDirectory": "artifact/vercel",
+  "regions": ["sin1"]
 }

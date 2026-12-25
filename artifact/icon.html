@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!-- Nguồn vẽ icon-*.png. Muốn sửa: chép tạm file này vào public/, khởi động lại server.js, mở /icon.html (bản Android cắt tròn: /icon.html?mask), chụp khung 1024x1024 rồi thu nhỏ. -->
+<html lang="vi"><meta charset="utf-8"><title>…</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Phudu:wght@900&display=block">
+<script type="importmap">{"imports":{"three":"/three.js"}}</script>
+<style>
+* { margin: 0; box-sizing: border-box; }
+body { width: 1024px; height: 1024px; overflow: hidden; position: relative; --a: #ff6a3d; --b: #d8281f; --c: #8d1218; --r: #ffb23a; }
+body.xanh { --a: #5fd6e6; --b: #1c9fc4; --c: #0b5a8a; --r: #d8fbff; }
+body.vang { --a: #fff2a8; --b: #ffc83a; --c: #f08a14; --r: #ffffff; }
+.nen { position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, var(--a), var(--b) 46%, var(--c) 82%); }
+.nen::before { content: ""; position: absolute; inset: -30%; background: repeating-conic-gradient(from 7.5deg at 50% 45%, var(--r) 0 15deg, #0000 15.3deg 29.7deg, var(--r) 30deg); -webkit-mask: radial-gradient(circle at 50% 45%, #000000a0, #00000060 30%, #0000001c 58%); opacity: .75; }
+.nhom { position: absolute; inset: 0; transform-origin: 50% 50%; }
+canvas { position: absolute; inset: 0; width: 1024px; height: 1024px; clip-path: inset(0 0 300px); }
+svg { position: absolute; inset: 0; width: 1024px; height: 1024px; overflow: visible; font-family: Phudu; font-weight: 900; }
+</style>
+<body>
+<div class="nen"></div>
+<div class="nhom"><canvas id="cv" width="2048" height="2048"></canvas>
+<svg id="chu" viewBox="0 0 1024 1024"><defs>
+<linearGradient id="vang" x1="0" y1="0" x2="0" y2="1"><stop offset=".22" stop-color="#fffcd6"/><stop offset=".5" stop-color="#ffe14d"/><stop offset=".7" stop-color="#ffbf1c"/><stop offset=".98" stop-color="#f47a0c"/></linearGradient>
+<linearGradient id="trang" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#ffe2a0"/></linearGradient>
+</defs></svg></div>
+<script type="module">
+import * as THREE from 'three';
+import { figure, die } from './models.js';
+const q = new URLSearchParams(location.search), mask = q.has('mask');
+document.body.className = q.get('nen') ?? '';
+const nhom = document.querySelector('.nhom');
+if (mask) nhom.style.transform = 'translateY(-16px) scale(.72)';
+
+await document.fonts.load('900 100px Phudu', 'TỶ PHÚCỜ');
+const svg = document.getElementById('chu'), NS = 'http://www.w3.org/2000/svg', ruler = document.createElement('canvas').getContext('2d');
+// Phudu vẽ dấu huyền của Ờ dính vào râu, trông như dấu ngã, nên viết Ơ rồi vẽ dấu riêng
+const HUYEN = 'M-.25 -1.03L-.10 -1.06L.05 -.86L-.06 -.82Z';
+// Từng chữ đặt trên cung tròn, ba lớp: viền kem, viền đỏ có độ dày, mặt chữ
+function write(text, { x, y, size, gap = .03, turn = 0, curve = 0, fill, cream, dark, deep }) {
+  ruler.font = `900 ${size}px Phudu`;
+  const cs = [...text], w = cs.map(c => (c === ' ' ? size * .17 : ruler.measureText(c).width + size * gap)), all = w.reduce((a, b) => a + b);
+  let at = -all / 2;
+  const place = cs.map((c, i) => { const m = at + w[i] / 2; at += w[i]; const t = curve ? m / curve : 0; return [c, curve ? Math.sin(t) * curve : m, curve ? curve * (Math.cos(t) - 1) : 0, -t * 180 / Math.PI]; });
+  const layer = (dy, attrs) => { for (const [c, px, py, a] of place) { if (c === ' ') continue; for (const huyen of c === 'Ơ' ? [0, 1] : [0]) { const e = document.createElementNS(NS, huyen ? 'path' : 'text'); if (huyen) e.setAttribute('d', HUYEN.replace(/-?[\d.]+/g, n => n * size)); else e.textContent = c; for (const [k, v] of Object.entries({ 'text-anchor': 'middle', 'font-size': size, transform: `translate(${x} ${y + dy}) rotate(${turn}) translate(${px} ${py}) rotate(${a})`, 'stroke-linejoin': 'round', ...attrs })) e.setAttribute(k, v); svg.append(e); } } };
+  for (let d = 0; d <= deep; d += 3) layer(d, { fill: '#fff1c4', stroke: '#fff1c4', 'stroke-width': cream });
+  for (let d = deep; d >= 0; d -= 3) layer(d, { fill: d ? '#4d0a12' : '#7d141a', stroke: d ? '#4d0a12' : '#7d141a', 'stroke-width': dark });
+  layer(0, { fill });
+}
+write('TỶ PHÚ', { x: 512, y: 916, size: 300, curve: 2400, fill: 'url(#vang)', cream: 120, dark: 68, deep: 21 });
+write('CƠ', { x: 176, y: 600, size: 188, gap: .07, turn: -9, fill: 'url(#trang)', cream: 80, dark: 52, deep: 15 });
+
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('cv'), alpha: true, antialias: true, preserveDrawingBuffer: true }), s = new THREE.Scene(), sun = new THREE.DirectionalLight('#fff', 1.7);
+r.setSize(2048, 2048, false);
+sun.position.set(-1.5, 4, 2.5);
+s.add(new THREE.HemisphereLight('#fff', '#ffdcb8', 2), sun);
+const c = new THREE.PerspectiveCamera(20, 1, .1, 40);
+c.position.set(0, 1.5, 6.35); c.lookAt(-.035, .865, 0);
+const f = figure({ figure: 'trau', hat: q.get('mu') ?? 'goc', back: 'khong' }, 0);
+f.rotation.set(.06, 0, 0); f.head.rotation.set(.04, 0, -.03);
+s.add(f);
+const d = die('nga');
+d.scale.setScalar(.46); d.position.set(.655, .74, .5); d.rotation.set(.58, Math.PI - .55, .16);
+s.add(d);
+r.render(s, c);
+document.title = 'xong';
+</script>

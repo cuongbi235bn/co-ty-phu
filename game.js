@@ -1,8 +1,8 @@
 // Luật chơi. Không biết gì về mạng: server gọi act() khi người chơi bấm, timeout() khi hết giờ.
 import { randomInt } from 'node:crypto';
 import {
-  BOARD, CARDS, SETTINGS, PRESETS, JAIL, JAIL_FEE, GO_MONEY, SPOTS, MAPS, mapOf, tide, moneyed, stampPrize,
-  owned, rent, worth, hasHouses, buildError, buildSites, specialWin, nextSpot, squareName, boardOf, cardText, groupOf,
+  BOARD, CARDS, SETTINGS, PRESETS, JAIL, JAIL_FEE, GO_MONEY, SPOTS, MAPS, trickOf, tide, moneyed, stampPrize,
+  owned, rent, worth, hasHouses, buildError, buildSites, takeCost, takeError, specialWin, noSpot, nextSpot, squareName, boardOf, cardText, groupOf,
 } from './public/board.js';
 
 export class RuleError extends Error {}
@@ -20,14 +20,14 @@ export function newGame(people, settings) {
     settings,
     players: [...people.slice(first), ...people.slice(0, first)].map(({ id, name, token, look, bot }) => ({
       id, name, token, look, bot: !!bot, hotels: 0, cash: settings.cash, pos: 0, jail: 0, free: 0, pass: 0, skip: false, bus: false, away: false, dead: false,
-      ...(settings.map === 'gioi' && { stamps: [] }), // các châu đã đóng dấu trong hộ chiếu
+      ...(trickOf(settings) === 'gioi' && { stamps: [] }), // các châu đã đóng dấu trong hộ chiếu
     })),
-    ...(settings.map === 'anh' && { robin: { pos: 11, bag: 0 } }), // xuất phát từ rừng Sherwood
+    ...(trickOf(settings) === 'anh' && { robin: { pos: 11, bag: 0 } }), // xuất phát từ rừng Sherwood
     props: Object.fromEntries(BOARD.flatMap((s, i) => (s.price ? [[i, { owner: null, houses: 0, mort: false }]] : []))),
     turn: 0, round: 1, phase: 'roll', deadline: 0,
     endsAt: settings.minutes ? Date.now() + settings.minutes * 60_000 : null,
     dice: [1, 1], rolls: 0, doubles: 0, again: false,
-    landed: null, builds: 0, festival: null, card: null, drawn: { coHoi: [], khiVan: [] }, // id các thẻ đã rút, hết bộ mới xào lại
+    landed: null, builds: 0, claim: false, festival: null, card: null, drawn: { coHoi: [], khiVan: [] }, // id các thẻ đã rút, hết bộ mới xào lại
     debt: null, auction: null, trades: [], tradeId: 0,
     moves: [], log: [], winner: null, // log: câu chữ, thẻ vừa rút hoặc { turn, round } ở đầu mỗi lượt
   };
@@ -78,7 +78,11 @@ function settle(g) {
   g.debt = null;
   const p = cur(g);
   if (p.dead) return nextTurn(g);
-  if (mapOf(g.settings) === 'nhat' && SPOTS.includes(g.landed) && !g.rode) return setPhase(g, 'train');
+  if (g.claim) {
+    g.claim = false;
+    if (!takeError(g, p, g.landed)) return setPhase(g, 'takeover');
+  }
+  if (trickOf(g.settings) === 'nhat' && SPOTS.includes(g.landed) && !g.rode) return setPhase(g, 'train');
   if (g.again) return setPhase(g, 'roll');
   if (owned(g, p.id).some(i => !buildError(g, p, i))) return setPhase(g, 'end');
   nextTurn(g);
@@ -92,7 +96,7 @@ function nextTurn(g) {
   if (g.endsAt && Date.now() >= g.endsAt) return finish(g, richest(g), 'Hết giờ, tổng tài sản lớn nhất');
   if (wrapped && g.settings.rounds && g.round >= g.settings.rounds) return finish(g, richest(g), 'Hết số vòng, tổng tài sản lớn nhất');
   if (wrapped) g.round++;
-  Object.assign(g, { turn: i, doubles: 0, again: false, rode: false, landed: null, debt: null, card: null });
+  Object.assign(g, { turn: i, doubles: 0, again: false, rode: false, spotBought: false, landed: null, debt: null, card: null });
   say(g, { turn: cur(g).id, round: g.round });
   if (wrapped) newRound(g);
   if (cur(g).skip) {
@@ -200,12 +204,13 @@ function go(g, pos, walk = true, train = false) {
 
 function land(g) {
   const p = cur(g), s = BOARD[p.pos], q = g.props[p.pos], set = g.settings;
-  Object.assign(g, { landed: p.pos, builds: 3 });
+  Object.assign(g, { landed: p.pos, builds: 3, claim: !!q?.owner }); // claim: ghé đất đã có chủ thì được hỏi mua lại một lần
   say(g, `${p.name} tới ${squareName(p.pos, set)}`);
   meetRobin(g, p);
   stampPassport(g, p);
   if (q) {
     if (q.owner === null) {
+      if (noSpot(g) && SPOTS.includes(p.pos)) { say(g, `${p.name} đã mua một ga trong lượt này nên không mua thêm`); return settle(g); }
       const canRaise = set.auction || set.mortgage || set.trade;
       return p.cash < s.price && !canRaise ? settle(g) : setPhase(g, 'buy');
     }
@@ -236,7 +241,7 @@ const top = (list, score) => list.reduce((a, b) => (a === undefined || score(b) 
 
 function addHouse(g, p, pos, levels = 1) {
   const n = g.props[pos].houses += levels;
-  if (n === 5) p.hotels++;
+  if (n === 5) { p.hotels++; g.moves.push({ done: pos }); } // báo cho phòng biết có cảnh khánh thành để máy chờ xem xong
   say(g, `${p.name} xây ${n === 5 ? `xong ${boardOf(g.settings)[pos].mark}` : `cấp ${n}`} ở ${nameAt(g, pos)}`);
 }
 function wreck(g, p) { // sập một cấp ở ô nhiều nhà nhất, nên xây theo bộ thì vẫn đều
@@ -370,6 +375,7 @@ function closeAuction(g) {
     const w = byId(g, bidder);
     w.cash -= bid;
     g.props[pos].owner = bidder;
+    if (w === cur(g) && SPOTS.includes(pos)) g.spotBought = true;
     say(g, `${w.name} thắng đấu giá ${nameAt(g, pos)} với ${bid} tr`);
     checkWin(g);
   } else say(g, `Không ai đấu giá ${nameAt(g, pos)}`);
@@ -406,15 +412,16 @@ function autoRaise(g) {
 export function timeout(g) {
   if (g.phase === 'over') return;
   if (g.phase === 'auction') { closeAuction(g); return pruneTrades(g); } // người thắng có thể không còn đủ tiền cho đề nghị cũ
-  const p = cur(g);
-  if (!p.away) say(g, `${p.name} hết giờ, máy đi thay`);
+  const p = cur(g), here = !p.away;
+  if (here) { say(g, `${p.name} hết giờ, máy đi thay`); p.left = g.round; } // left: vòng người này bỏ ván, để rooms.js biết ai thật sự chơi cùng
   p.away = true;
   if (g.phase === 'roll') applyRoll(g, rollDice());
-  else if (g.phase === 'buy') ACTIONS.pass(g, p);
+  else if (g.phase === 'buy' || g.phase === 'takeover') ACTIONS.pass(g, p);
   else if (g.phase === 'debt') autoRaise(g);
   else if (g.phase === 'festival') settle(g);
   else if (g.phase === 'train') ACTIONS.stay(g, p);
   else nextTurn(g);
+  if (here && p.dead) Object.assign(p, { away: false, left: null }); // hết giờ đúng lúc trả nợ rồi phá sản thì vẫn là người chơi thật, không phải bỏ máy
   pruneTrades(g);
 }
 
@@ -481,13 +488,27 @@ const ACTIONS = {
     if (p.cash < s.price) no('Không đủ tiền mua');
     p.cash -= s.price;
     g.props[p.pos].owner = p.id;
+    if (SPOTS.includes(p.pos)) g.spotBought = true;
     say(g, `${p.name} mua ${nameAt(g, p.pos)} giá ${s.price} tr`);
     checkWin(g);
     settle(g);
   },
+  take(g, p) {
+    need(g, p, 'takeover');
+    const error = takeError(g, p, p.pos); // trong lúc hỏi, đất có thể đã đổi chủ
+    if (error) no(error);
+    const q = g.props[p.pos], amount = takeCost(g, p.pos), from = byId(g, q.owner);
+    p.cash -= amount;
+    from.cash += amount;
+    q.owner = p.id;
+    g.moves.push({ took: p.pos, amount });
+    say(g, `${p.name} mua lại ${nameAt(g, p.pos)} của ${from.name} giá ${amount} tr`);
+    checkWin(g);
+    settle(g);
+  },
   pass(g, p) {
-    need(g, p, 'buy');
-    if (!g.settings.auction) return settle(g);
+    need(g, p, 'buy', 'takeover');
+    if (g.phase === 'takeover' || !g.settings.auction) return settle(g);
     g.auction = { pos: p.pos, bid: 0, bidder: null };
     say(g, `Đấu giá ${nameAt(g, p.pos)}`);
     setPhase(g, 'auction');
@@ -573,7 +594,7 @@ const ACTIONS = {
     tryDebt(g);
     if (g.phase === 'festival' && !owned(g, cur(g).id).length) settle(g); // vừa đổi hết đất, không còn chỗ mở lễ hội
   },
-  quit(g, p) { bankrupt(g, p, cur(g) === p && g.phase === 'debt' ? g.debt.to : null); },
+  quit(g, p) { if (cur(g) !== p || g.phase !== 'debt') p.left = g.round; bankrupt(g, p, cur(g) === p && g.phase === 'debt' ? g.debt.to : null); },
   back() {}, // chỉ để báo "tôi còn đây", act() lo phần còn lại
 };
 
@@ -584,6 +605,7 @@ export function act(g, id, type, data) {
   if (!Object.hasOwn(ACTIONS, type)) no('Thao tác không hợp lệ');
   if (p.away) {
     p.away = false;
+    p.left = null;
     if (cur(g) === p) touch(g);
   }
   ACTIONS[type](g, p, data && typeof data === 'object' ? data : {});

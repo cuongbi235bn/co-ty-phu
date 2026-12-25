@@ -3,7 +3,7 @@ import { SPH, CYL, CONE, HIP, BOX, ROCK, TAPER, HOOP, TUBE, boat, bake, both, ar
 import { SITES, RED, CREAM, YELLOW, DARK, WOOD, STONE, LEAF, LIGHT, GLASS, BRICK, WATER, box, cyl, cone, oct, hip, front, roof, ball, dot, rod, mini, row, holes, house, hut, stilts, tube, coconut, round, pine, flag, flowers, umbrella } from './landmarks.js';
 import { fuji, tower5 } from './nhat.js';
 import { bigBen } from './anh.js';
-import { INK, GOLD, path, dot as disc, around as spin } from './paint.js';
+import { INK, GOLD, MAT, path, dot as disc, around as spin } from './paint.js';
 
 const PI = Math.PI, LINE = 0.02;
 const SAND = '#e9c98a', HONEY = '#f0d49a', MARBLE = '#f7f1e4', GREY = '#b9b4ab', ICE = '#f7fbff', TEAL = '#7fc4ae', LAWN = '#6fbf5a', TERRA = '#c9603f', NAVY = '#2f62c4', SKIN = '#ffdcb8';
@@ -219,7 +219,42 @@ const LANDS = [
 const shape = pts => { const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n = pts.length; return `M${mid(pts[n - 1], pts[0]).join(' ')}${pts.map((p, i) => `Q${p.join(' ')} ${mid(p, pts[(i + 1) % n]).join(' ')}`).join('')}Z`; };
 const big = (list, x, z, k, y = 0) => mini(list, x, z, k, y).map(p => { p[5] = (p[5] ?? LINE) && 0.032; return p; });
 const ship = c => bake([[SPH, c, [0, 0.08, 0], [0.75, 0.2, 0.28]], [BOX, '#fff', [-0.05, 0.3, 0], [0.75, 0.2, 0.34], undefined, 0.03], [BOX, '#fff', [-0.12, 0.47, 0], [0.45, 0.16, 0.26], undefined, 0.03], ...[-0.2, 0.05].map(x => [CYL, YELLOW, [x, 0.66, 0], [0.08, 0.26, 0.08], undefined, 0.03]), ...row(4, i => [BOX, '#5b7f9a', [-0.05 + i * 0.16, 0.31, 0.18], [0.09, 0.08, 0.02], undefined, 0])]);
+// Tem dán ở bốn góc phong bì, mỗi con tem vẽ trong ô vuông cạnh 1.4
+const STAMPS = [
+  ['#55bde6', c => { c.rotate(0.7); path(c, 'M0-.62C.1-.62.12-.4.12-.2L.62.12V.26L.12.12V.38L.28.52V.6L0 .52-.28.6V.52L-.12.38V.12L-.62.26V.12L-.12-.2C-.12-.4-.1-.62 0-.62Z', '#fff', 0.05); }],
+  [GOLD, c => { path(c, 'M-.7.7V.4H.7V.7Z', '#e9a34a'); path(c, 'M-.62.42-.1-.42.42.42Z', '#fff0bd', 0.05); path(c, 'M-.1-.42.42.42H.1Z', '#d98a3a', 0.05); disc(c, 0.42, -0.4, 0.17, RED, 0.04); }],
+  ['#ffb7cf', c => { path(c, 'M-.42.62C-.2.3-.08-.1-.05-.62H.05C.08-.1.2.3.42.62H.2C.14.36-.14.36-.2.62Z', '#8a5230', 0.04); path(c, 'M-.26.2H.26M-.15-.1H.15', null, 0.08); }],
+  ['#8fdccb', c => { disc(c, 0, 0, 0.55, '#4fb4dc', 0.05); path(c, 'M-.4-.3C-.2-.52.02-.44 0-.24S-.2 0-.3-.02-.52-.14-.4-.3ZM.1.02C.3-.1.48 0 .4.2S.18.46.1.3 0 .1.1.02Z', '#7cc46a', 0.03); path(c, 'M-.72.2C-.3.5.4.3.74-.24', null, 0.06, '#fff'); }],
+];
+const POSTED = ['HÀ NỘI', 'PARIS', 'CAIRO', 'TOKYO', 'RIO', 'SYDNEY', 'LONDON', 'NEW YORK']; // dấu bưu điện, mỗi cạnh hai dấu
+const print = (c, str, x, y, s, color, max = 9) => { c.save(); c.translate(x, y); c.scale(s / 100, s / 100); c.font = '800 100px Phudu, system-ui, sans-serif'; const k = Math.min(1, max / s * 100 / c.measureText(str).width); c.scale(k, k); c.textAlign = 'center'; c.fillStyle = color; c.fillText(str, 0, 35); c.restore(); };
+
 export const gioi = {
+  mat(c) { // phong bì thư máy bay: viền sọc xanh đỏ, dấu bưu điện các châu lục, tem dán bốn góc
+    const E = 15.36, S = 14.5, w = 2 * E / 44, BLUE = '#2f62c4';
+    c.beginPath(); c.roundRect(-E, -E, 2 * E, 2 * E, 0.4); c.fillStyle = '#fbf1da'; c.fill();
+    c.save(); c.clip();
+    spin(c, 4, side => {
+      c.save(); c.clip(new Path2D(`M${-E} ${E}H${E}L${S} ${S}H${-S}Z`));
+      for (let i = -1; i < 44; i++) if (i % 2 === 0) path(c, `M${i * w - E} ${E}h${w}l.6-.86h${-w}Z`, i % 4 ? BLUE : RED);
+      c.restore(); path(c, `M${-S} ${S}H${S}`, null, 0.06);
+      path(c, 'M-2.300 14.200l.5-1H2.700l-.5 1Z', BLUE, 0.06); print(c, 'PAR AVION', 0.2, 13.7, 0.7, '#fff');
+      for (const k of [0, 1]) {
+        const x = k ? 6.2 : -8.6, ink = k ? '#4a5f8f' : '#a8483a';
+        for (let i = 0; i < 4; i++) path(c, `M${x + 0.8} ${13.3 + i * 0.27}q.23-.18.46 0${'t.46 0'.repeat(6)}`, null, 0.06, ink);
+        disc(c, x, 13.7, 0.7, '#fbf1da', 0.07, ink); disc(c, x, 13.7, 0.56, null, 0.035, ink); print(c, POSTED[side * 2 + k], x, 13.7, 0.42, ink, 0.98);
+      }
+    });
+    c.restore();
+    c.beginPath(); c.roundRect(-E, -E, 2 * E, 2 * E, 0.4); c.lineWidth = 0.2; c.strokeStyle = INK; c.stroke();
+    spin(c, 4, i => {
+      const [color, draw] = STAMPS[i];
+      c.save(); c.translate(14, 14); c.rotate(i % 2 ? 0.1 : -0.12);
+      for (const [r, tone] of [[0.17, INK], [0.11, '#fff']]) { spin(c, 4, () => { for (let k = 0; k < 9; k++) disc(c, -0.9 + k * 0.225, 0.9, r, tone); }); c.fillStyle = tone; c.fillRect(-0.9, -0.9, 1.8, 1.8); }
+      c.beginPath(); c.rect(-0.74, -0.74, 1.48, 1.48); c.fillStyle = color; c.fill(); c.lineWidth = 0.05; c.strokeStyle = INK; c.stroke();
+      draw(c); c.restore();
+    });
+  },
   ground(c) {
     const sea = c.createRadialGradient(0, 0, 2, 0, 0, 11); sea.addColorStop(0, '#7fd8ea'); sea.addColorStop(1, '#3f9fd4');
     c.fillStyle = sea; c.fillRect(-12, -12, 24, 24);
