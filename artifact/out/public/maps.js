@@ -1,6 +1,6 @@
 // Các bản đồ. Vị trí ô, bộ màu và giá luôn lấy từ BOARD trong board.js; mỗi bản đồ thay tên đất, vùng,
 // biểu tượng cấp 5, lời của những thẻ có nhắc tới địa danh, và có một trò riêng (trick) không bàn nào khác có.
-// Luật của trò nằm ở game.js, hình 3D ở trick.js. Công trình và sa bàn nằm ở nhat.js, anh.js, thegioi.js.
+// Luật của trò nằm ở game.js, hình 3D ở trick.js. Công trình và sa bàn nằm ở nhat.js, anh.js, thegioi.js, cotich.js.
 const at = (name, region, mark) => ({ name, region, ...(mark && { mark }) });
 
 export const MAPS = {
@@ -156,6 +156,56 @@ export const MAPS = {
       mocvi: 'Bị móc ví ở Rome, mất 10% tiền đang có',
       cachep: 'Cưỡi cá chép chầu trời, bay thẳng lên Everest',
       thayboi: 'Thầy bói bảo xuất hành hướng Nam, xuống Singapore',
+    },
+  },
+
+  cotich: {
+    name: 'Cổ tích', cover: 37,
+    chu: {
+      1: ['Gluten:wght@900', '#5a3208', '#fff4d0', '#e8a84a'], 3: ['Sriracha', '#0f4a50', '#f0fffb', '#5cc8bc'], 6: ['Calistoga', '#7a3a04', '#fffbd8', '#ffb81f'],
+      8: ['Vina Sans', '#1e4a14', '#f6ffd8', '#86cc4a'], 9: ['Playpen Sans:wght@800', '#4a1a2c', '#f4ffe8', '#7cc46a'], 11: ['Protest Riot', '#4a1a04', '#fff0d0', '#ff8a24'],
+      13: ['Mali:wght@700', '#6a1420', '#fff4ea', '#ff7a7a'], 14: ['Kings', '#5a1a5e', '#fff2fb', '#ff9ccc'], 16: ['Agbalumo', '#0e4a26', '#fff0ee', '#ff5a5a'],
+      18: ['Fruktur', '#1c4218', '#fdffe4', '#8cbc4a'], 19: ['Tapestry', '#143a6a', '#fffae0', '#e8bc5c'], 21: ['Ga Maamli', '#4a240c', '#fff8ea', '#e89a5a'],
+      23: ['Protest Strike', '#28346e', '#f2f8ff', '#86b4f4'], 24: ['Praise', '#7a1408', '#fff6d0', '#ff7a2c'], 26: ['Grandstander:wght@900', '#0f4a5c', '#ffffff', '#9adce0'],
+      27: ['Twinkle Star', '#2a1f6e', '#f8f4ff', '#a99cff'], 29: ['Pattaya', '#0a3f6a', '#eafffa', '#4cd0d8'], 31: ['Protest Guerrilla', '#2c2a34', '#fff6ea', '#ff9a4a'],
+      32: ['Goldman:wght@700', '#4a3408', '#fffbe0', '#dcb44a'], 34: ['Luxurious Roman', '#0c4636', '#fffbd8', '#e2c23c'], 37: ['Bellota:wght@700', '#3a2a7a', '#fffce0', '#ffdc5a'],
+      39: ['Cormorant Unicase:wght@700', '#7a0c1c', '#fff8d4', '#ffc02c'],
+    },
+    trick: { icon: 'khe', name: 'Ăn khế trả vàng', text: 'Ghé điểm du lịch thì chim thần chở ra đảo vàng, đất đối thủ càng đắt thì kho vàng càng lớn. Nhặt ba lần là đủ trả ô đắt nhất, đủ năm lần là gấp ba. Nhưng túi càng nặng càng dễ rơi xuống biển, rơi là mất hết' },
+    regions: { cque: 'Làng quê', crung: 'Rừng thiêng', cnuoc: 'Sông nước', cdo: 'Kinh đô xưa', ctroi: 'Cõi trời' },
+    squares: {
+      1: at('Làng Bờm', 'cque', 'Quạt mo của Bờm'), 3: at('Làng Ốc', 'cque', 'Nàng tiên Ốc'),
+      5: at('Vườn Khế', 'cque'),
+      6: at('Vườn Thị', 'cque', 'Quả thị cô Tấm'), 8: at('Làng Tre', 'cque', 'Cây tre trăm đốt'), 9: at('Làng Cau', 'cque', 'Trầu têm cánh phượng'),
+      11: at('Ruộng Cọp', 'crung', 'Cọp vằn mắc mưu'), 13: at('Làng Chuột', 'cque', 'Đám cưới chuột'), 14: at('Động Tiên', 'crung', 'Cửa động Từ Thức'),
+      15: at('Vọng Phu', 'cnuoc'),
+      16: at('Đảo Dưa Hấu', 'cnuoc', 'Dưa hấu An Tiêm'), 18: at('Phong Châu', 'cdo', 'Bánh chưng Lang Liêu'), 19: at('Dạ Trạch', 'cnuoc', 'Lâu đài Chử Đồng Tử'),
+      21: at('Gốc Đa', 'crung', 'Niêu cơm Thạch Sanh'), 23: at('Cổng Trời', 'ctroi', 'Trống trời của Cóc'), 24: at('Vũ Môn', 'cnuoc', 'Cá chép hóa rồng'),
+      25: at('Ba Bể', 'cnuoc'),
+      26: at('Động Đình', 'cnuoc', 'Bọc trăm trứng'), 27: at('Sông Ngân', 'ctroi', 'Cầu Ô Thước'), 29: at('Thủy Cung', 'cnuoc', 'Điện Long Vương'),
+      30: { festivalName: 'Bến Mây' },
+      31: at('Làng Gióng', 'cque', 'Ngựa sắt Thánh Gióng'), 32: at('Cổ Loa', 'cdo', 'Nỏ thần Cổ Loa'), 34: at('Hồ Gươm', 'cdo', 'Rùa Vàng đòi gươm'),
+      35: at('Núi Tản', 'crung'),
+      37: at('Cung Trăng', 'ctroi', 'Cây đa chú Cuội'), 39: at('Thiên Đình', 'ctroi', 'Điện Ngọc Hoàng'),
+    },
+    cards: {
+      hoadang: 'Mưa ngâu tới rồi, lên Sông Ngân thả đèn hoa đăng',
+      sanmay: 'Theo Từ Thức vào Động Tiên săn mây, nhớ mang áo ấm',
+      maybay: 'Ngọc Hoàng gọi gấp, bay lên Thiên Đình ngay',
+      tauhoa: 'Tàu hỏa chạy lạc vào truyện cổ tích. Về Xuất phát',
+      ketxe: 'Đám cưới chuột rước qua, kẹt xe cả làng, mọi người khác lùi 2 ô',
+      vexe: 'Bụt cho vé xe giường nằm. Lượt sau tới ô nào cũng được',
+      anoc: 'Ăn nhầm ốc trong chum của nàng tiên, đau bụng nghỉ lượt sau',
+      locxoay: 'Đại bàng tinh vỗ cánh nổi lốc xoáy, ai có nhà cũng sập một cấp',
+      banhchung: 'Gói bánh chưng cùng Lang Liêu, khách đặt kín lịch. Nhận 100 tr',
+      bunbo: 'Quán bún bò của cô Tấm lên truyền hình. Nhận 80 tr',
+      chonoi: 'Thuyền dưa hấu của An Tiêm cập chợ nổi, bán sạch trong buổi sáng. Nhận 60 tr',
+      capga: 'Vua Hùng thách cưới dư một cặp gà chín cựa, biếu lại bạn. Nhận 40 tr',
+      trieucuong: 'Thủy Tinh dâng nước ngập xe, sửa máy hết 60 tr',
+      mocvi: 'Lý Thông nẫng mất ví, mất 10% tiền đang có',
+      cachep: 'Cưỡi cá chép ông Táo, bay thẳng lên Núi Tản',
+      thayboi: 'Thầy bói xem voi bảo xuất hành hướng Nam, xuống Làng Cau',
+      ongba: 'Bụt hiện lên hỏi vì sao con khóc, rồi cho giấy bảo lãnh. Dùng để ra tù một lần',
     },
   },
 };

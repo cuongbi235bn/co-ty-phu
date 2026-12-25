@@ -245,7 +245,7 @@ const SITE = {
     make: () => [[...both(k => [-1, 1].map(j => rod('#8d99a6', 0.026, [-0.16 + k * 0.24, 0, -0.14 + j * 0.2], [-0.16 + k * 0.15, 0.56, -0.14 + j * 0.12], 0.014))), cyl('#5d7f9a', -0.16, 0.54, -0.14, 0.27, 0.05), cyl('#4fb8e6', -0.16, 0.59, -0.14, 0.3, 0.36), cyl('#fff', -0.16, 0.72, -0.14, 0.305, 0.07, undefined, 0), cone('#2f7fb5', -0.16, 0.95, -0.14, 0.35, 0.2), dot(RED, -0.16, 1.17, -0.14, 0.035), cyl('#8d99a6', -0.16, 0, -0.14, 0.05, 0.56)], [[CYL, WATER, [0.44, 0.02, 0.18], [0.27, 0.05, 0.22], undefined, LINE], cyl('#e9edf0', 0.44, 0.04, 0.18, 0.04, 0.16), ...round(0.62, -0.32, 0.9), ...round(-0.62, 0.32, 0.8)]],
     live: () => [['voi', () => around(6, (a, b) => rod('#c9f3ff', 0.014, [0, 0, 0], [a * 0.13, -0.12, b * 0.13])), [0.44, 0.3, 0.18], (o, t) => { o.rotation.y = t; o.scale.y = 1 + Math.sin(t * 6) * 0.25; }]] },
 };
-// Công trình theo từng bản đồ: nhat.js, anh.js, thegioi.js tự thêm bộ của mình vào đây. Ô tiện ích dùng chung của bàn ba miền
+// Công trình theo từng bản đồ: nhat.js, anh.js, thegioi.js, cotich.js tự thêm bộ của mình vào đây. Ô tiện ích dùng chung của bàn ba miền
 export const SITES = { viet: SITE };
 export let shownMap = 'viet'; // bản đồ đang bày trên bàn
 export const showMap = id => { shownMap = id; };

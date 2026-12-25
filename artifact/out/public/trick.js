@@ -1,11 +1,12 @@
 // Hình 3D cho trò riêng của từng bản đồ (MAPS[...].trick): nước dâng ở Ba miền, tàu Shinkansen ở Nhật Bản,
-// Robin Hood ở nước Anh, máy bay đóng dấu hộ chiếu ở World Tour. Luật nằm ở game.js, world.js đưa vào các hàm dựng cảnh dùng chung.
+// Robin Hood ở nước Anh, máy bay đóng dấu hộ chiếu ở World Tour, chim thần chở ra đảo vàng ở Cổ tích. Luật nằm ở game.js, world.js đưa vào các hàm dựng cảnh dùng chung.
 import * as THREE from 'three';
 import { BOARD, SPOTS, boardOf, tide } from './board.js';
 import { TEAM, INK, GOLD, HALF, center, size, squareAt, layout } from './paint.js';
 import { still, SPH, BEAD, CYL, CONE, BOX, HOOP, TUBE, TAPER, bake, both, around, toon, figure, pose, boat, canvasTexture } from './models.js';
 import { torii, bullet } from './nhat.js';
 import { plane } from './thegioi.js';
+import { ISLE } from './cotich.js';
 import { icon } from './ui.js';
 import { sfx } from './sound.js';
 
@@ -82,6 +83,25 @@ function shinkansen() {
   return Array.from({ length: CARS }, (_, i) => { const c = new THREE.Group(), body = bake(i % (CARS - 1) ? mid() : thick(bullet(2.2))); body.rotation.y = i === CARS - 1 ? PI : 0; body.scale.set(1, 1.3, 1.3); c.add(body); return c; });
 }
 
+/* Cổ tích: chim thần đầu quay về +z, hai cánh vỗ quanh vai */
+function phoenix() {
+  const root = new THREE.Group(), R = '#e8452f', Y = '#ffc63a', B = '#2f8fe0', G = '#2fae7a';
+  root.add(bake([
+    [SPH, R, [0, 0.5, 0], [0.36, 0.33, 0.52]], [SPH, '#ffe08a', [0, 0.43, 0.2], [0.27, 0.25, 0.34], undefined, 0], [TAPER, R, [0, 0.8, 0.42], [0.2, 0.46, 0.2], [0.35, 0, 0]], [SPH, R, [0, 1.06, 0.5], [0.24, 0.23, 0.24]],
+    [CONE, '#ff8a1f', [0, 1.02, 0.78], [0.09, 0.26, 0.08], [PI / 2 + 0.15, 0, 0], 0.016], [CYL, Y, [0, 0.8, 0.43], [0.215, 0.08, 0.215], [0.35, 0, 0], 0.016],
+    ...both(k => [[SPH, '#fff', [k * 0.13, 1.1, 0.67], [0.075, 0.085, 0.05], undefined, 0.012], [BEAD, INK, [k * 0.14, 1.1, 0.715], [0.04, 0.05, 0.02], undefined, 0], [CYL, '#ff8a1f', [k * 0.15, 0.1, 0.02], [0.03, 0.22, 0.03], undefined, 0.012], [SPH, '#ff8a1f', [k * 0.15, 0.02, 0.08], [0.07, 0.03, 0.11], undefined, 0.012]]),
+    ...[-1, 0, 1].flatMap(k => [[SPH, [B, Y, G][k + 1], [k * 0.12, 1.38 - Math.abs(k) * 0.05, 0.36], [0.045, 0.19, 0.045], [-0.4, 0, k * -0.35], 0.014], [BEAD, '#fff3c0', [k * 0.17, 1.55 - Math.abs(k) * 0.06, 0.29], [0.055, 0.055, 0.055], undefined, 0.012]]),
+    ...[-2, -1, 0, 1, 2].flatMap(k => { const c = [B, G, Y, G, B][k + 2], w = k * 0.24, l = 1.5 - Math.abs(k) * 0.14; return [[TUBE(0.075, [w * 0.3, 0.52, -0.36], [w, 0.72, -0.8], [w * 1.7, 0.56, -l]), c, [0, 0, 0], undefined, undefined, 0.02], [SPH, c, [w * 1.75, 0.53, -l - 0.08], [0.17, 0.055, 0.22], undefined, 0.02], [SPH, '#fff3c0', [w * 1.75, 0.57, -l - 0.08], [0.09, 0.04, 0.12], undefined, 0], [SPH, R, [w * 1.75, 0.6, -l - 0.08], [0.045, 0.03, 0.06], undefined, 0]]; }), // lông đuôi có mắt như công
+  ]));
+  root.wings = [-1, 1].map(k => {
+    const w = new THREE.Group(); w.position.set(k * 0.26, 0.66, 0.06);
+    w.add(bake([[SPH, R, [k * 0.36, 0, 0], [0.42, 0.075, 0.3]], [SPH, Y, [k * 0.34, 0.05, 0.06], [0.28, 0.05, 0.17], undefined, 0], ...[0, 1, 2, 3].map(i => [SPH, [B, G, Y, R][i], [k * (0.92 - i * 0.17), -0.01, -0.02 - i * 0.12], [0.34 - i * 0.03, 0.045, 0.1], [0, k * (0.15 + i * 0.28), 0], 0.018])]));
+    root.add(w); return w;
+  });
+  return root;
+}
+const purseOf = () => bake([[SPH, '#c98a4e', [0, 0.02, 0], [0.34, 0.32, 0.28]], [TAPER, '#c98a4e', [0, 0.38, 0], [0.18, 0.2, 0.16]], [CYL, '#d8322c', [0, 0.29, 0], [0.16, 0.05, 0.15]], [CYL, GOLD, [0, 0.03, 0.27], [0.15, 0.05, 0.15], [PI / 2, 0, 0], 0.02], ...[-0.09, 0.09].map(x => [CYL, GOLD, [x, 0.5, 0], [0.1, 0.04, 0.1], [1, 0, x * 4], 0.016])]); // túi vàng, Robin Hood cũng đeo
+
 /* Nước Anh: Robin Hood, dựng theo cùng khung với các con vật để dùng chung pose() */
 function outlaw() {
   const root = new THREE.Group(), inn = new THREE.Group(), G = '#2f9450', D = '#1f6b3a', SKIN = '#ffd9b3', HAIR = '#a4572a', WOOD = '#7a4a2c';
@@ -94,7 +114,7 @@ function outlaw() {
   const eyes = bake(both(k => [[SPH, INK, [k * 0.16, 0.04, 0.37], [0.062, 0.09, 0.05], undefined, 0], [BEAD, '#fff', [k * 0.16 + 0.02, 0.075, 0.415], [0.024, 0.03, 0.012], undefined, 0]]));
   const arms = [-1, 1].map(k => { const a = bake([[SPH, G, [0, -0.14, 0], [0.1, 0.2, 0.1]], [BEAD, SKIN, [0, -0.32, 0], [0.075, 0.075, 0.075]]]); a.position.set(k * 0.33, 0.6, 0.05); return a; });
   head.position.y = 1.04; head.add(eyes);
-  const sack = bake([[SPH, '#c98a4e', [0, 0.02, 0], [0.34, 0.32, 0.28]], [TAPER, '#c98a4e', [0, 0.38, 0], [0.18, 0.2, 0.16]], [CYL, '#d8322c', [0, 0.29, 0], [0.16, 0.05, 0.15]], [CYL, GOLD, [0, 0.03, 0.27], [0.15, 0.05, 0.15], [PI / 2, 0, 0], 0.02], ...[-0.09, 0.09].map(x => [CYL, GOLD, [x, 0.5, 0], [0.1, 0.04, 0.1], [1, 0, x * 4], 0.016])]);
+  const sack = purseOf();
   sack.position.set(-0.56, 0.42, 0.12);
   inn.add(bake([
     [SPH, G, [0, 0.4, 0], [0.35, 0.36, 0.3]], [CYL, WOOD, [0, 0.33, 0], [0.355, 0.07, 0.305], undefined, 0.014], [BOX, GOLD, [0, 0.33, 0.31], [0.12, 0.1, 0.03], undefined, 0.012],
@@ -115,9 +135,19 @@ const den = i => { // chỗ Robin đứng: mép ngoài của ô, không giẫm l
 export const CONTINENT = { wa: '#f6a51a', wau: '#2f7fe0', wmy: '#e2402f', wphi: '#4a3440', wuc: '#2c9f58' };
 
 export function tricks({ scene, tokens, lane, tween, emit, pulse, light, shake, pop, follow, settle, coins, project, trail, watch }) {
-  const groups = Object.fromEntries(['viet', 'nhat', 'anh', 'gioi'].map(id => { const g = new THREE.Group(); g.visible = false; scene.add(g); return [id, g]; }));
+  const groups = Object.fromEntries(['viet', 'nhat', 'anh', 'gioi', 'cotich'].map(id => { const g = new THREE.Group(); g.visible = false; scene.add(g); return [id, g]; }));
   const built = new Set();
   let now = null;
+  const hop = (t, q, s1 = t.obj.scale.x) => { const p = t.obj.position.clone(), s = t.obj.scale.x; sfx('toss'); return tween(300, k => { t.obj.position.lerpVectors(p, q, k); t.obj.position.y += 4 * k * (1 - k) * 1.1; t.obj.scale.setScalar(s + (s1 - s) * k); }); };
+
+  let label, bag = 0; // nhãn số vàng trong túi: túi của Robin Hood, túi nhặt trên đảo vàng
+  const fill = n => { bag = n; label.replaceChildren(icon('v-tui'), n.toLocaleString('vi-VN')); };
+  function tag() {
+    if (label) return;
+    label = document.createElement('div'); label.className = 'tui-vang'; label.hidden = true;
+    document.getElementById('pops').before(label);
+  }
+  const stick = p => { const [x, y] = project(p); label.style.translate = `${x}px ${y}px`; };
 
   /* Ba miền */
   const lands = {}, gods = {};
@@ -181,9 +211,8 @@ export function tricks({ scene, tokens, lane, tween, emit, pulse, light, shake, 
     const come = Math.min(mod(a - at, LAP), LAP / 3), s0 = a - come;
     sfx('chuong');
     await tween(700, k => { at = s0 + come * (1 - (1 - k) ** 3); park(); });
-    const from = t.obj.position.clone(), size0 = t.obj.scale.x;
-    const hop = async (p, q, s1) => { sfx('toss'); const s = t.obj.scale.x; await tween(300, k => { t.obj.position.lerpVectors(p, q, k); t.obj.position.y += 4 * k * (1 - k) * 1.1; t.obj.scale.setScalar(s + (s1 - s) * k); }); };
-    await hop(from, seat(), 0.72);
+    const size0 = t.obj.scale.x;
+    await hop(t, seat(), 0.72);
     sfx('rocket'); t.obj.mood = 'happy'; shake(0.25);
     await tween(700 + legs * 420, k => {
       at = a + legs * LAP / 4 * ease(k); park();
@@ -192,19 +221,16 @@ export function tricks({ scene, tokens, lane, tween, emit, pulse, light, shake, 
       const tail = cars[CARS - 1].position;
       emit(V(tail.x, BED + 0.3, tail.z), { n: 2, spread: 1.4, up: 0.8, life: 0.6, s: 0.4, g: 0.5, r: 0.2, colors: ['#fff', '#dff4ff', '#ffb7cf'] });
     });
-    await hop(seat(), lane(to), size0);
+    await hop(t, lane(to), size0);
     t.at = to; t.jail = false; t.obj.mood = 'idle'; busy = false;
     sfx('land'); pulse(lane(to), TEAM[t.team], 4.4, 620); light(to, TEAM[t.team], 700); shake(0.18); settle(); follow(null);
     await tween(260);
   }
 
   /* Nước Anh */
-  let robin, label, bag = 0, home = 11;
-  const fill = n => { bag = n; label.replaceChildren(icon('v-tui'), n.toLocaleString('vi-VN')); };
+  let robin, home = 11;
   function makeAnh() {
-    robin = outlaw(); robin.scale.setScalar(0.95); groups.anh.add(robin);
-    label = document.createElement('div'); label.className = 'tui-vang'; label.hidden = true;
-    document.getElementById('pops').before(label);
+    robin = outlaw(); robin.scale.setScalar(0.95); groups.anh.add(robin); tag();
   }
   async function robinTo(to, from, amount) {
     if (amount) { pop(`−${amount}`, from, 'minus'); coins(from, robin.position.clone().setY(1.1)).then(() => fill(bag + amount)); await tween(450); }
@@ -226,7 +252,7 @@ export function tricks({ scene, tokens, lane, tween, emit, pulse, light, shake, 
   function stepAnh(t) {
     pose(robin, t);
     robin.sack.scale.setScalar(0.7 + Math.min(0.9, bag / 500));
-    const [x, y] = project(robin.position.clone().setY(TOP)); label.style.translate = `${x}px ${y}px`;
+    stick(robin.position.clone().setY(TOP));
   }
 
   /* World Tour: máy bay lượn quanh bàn, có dấu mới thì sà xuống chỗ quân cờ */
@@ -249,16 +275,80 @@ export function tricks({ scene, tokens, lane, tween, emit, pulse, light, shake, 
     if (Math.random() < dt * 9) emit(jet.position.clone(), { n: 1, spread: 0.2, up: 0, life: 1.1, s: 0.3, g: 0.1, colors: ['#fff'] });
   }
 
-  const make = { viet: makeViet, nhat: makeNhat, anh: makeAnh, gioi: makeGioi }, step = { viet: stepViet, anh: stepAnh, gioi: stepGioi };
+  /* Cổ tích: chim thần chở quân ra đảo vàng. Ở trên đảo thì t.isle là true, còn t.at vẫn là ô điểm du lịch */
+  const NEST = V(ISLE[0] - 1.2, TOP, ISLE[1] - 0.7), SAND = V(ISLE[0] + 0.15, TOP, ISLE[1] + 0.3), SEA = V(2.6, -0.2, -4.9), RIDE = 0.98;
+  let bird, purse, flap = 0, trip = 0, bearer = null;
+  function makeCotich() {
+    bird = phoenix(); bird.scale.setScalar(1.15); purse = purseOf(); purse.visible = false;
+    groups.cotich.add(bird, purse); perch(); tag();
+  }
+  const perch = () => { trip++; flap = 0; bird.position.copy(NEST); bird.rotation.set(0, 0.35, 0); };
+  const saddle = () => bird.position.clone().setY(bird.position.y + RIDE);
+  function soar(to, ms, high, t) { // bay vòng cung tới chỗ to, t là quân đang cưỡi
+    const my = ++trip, a = bird.position.clone(), r0 = bird.rotation.y, d = Math.atan2(to.x - a.x, to.z - a.z) - r0, turn = Math.atan2(Math.sin(d), Math.cos(d));
+    flap = 1;
+    return tween(ms, k => {
+      if (my !== trip) return; // chuyến sau đã cất cánh
+      bird.position.lerpVectors(a, to, ease(k)); bird.position.y += 4 * k * (1 - k) * high; bird.rotation.y = r0 + turn * Math.min(1, k * 4);
+      if (t) { t.obj.position.copy(saddle()); t.obj.rotation.y = bird.rotation.y; trail(t.obj.position, t.team); }
+      if (Math.random() < 0.6) emit(bird.position.clone().setY(bird.position.y + 0.5), { n: 1, spread: 0.6, up: 0.2, life: 1, s: 0.26, g: -0.6, shape: 3, colors: ['#ffc63a', '#e8452f', '#2f8fe0', '#2fae7a'] });
+    });
+  }
+  const load = n => { purse.scale.setScalar(0.55 + n * 0.14); purse.visible = n > 0; }; // nhặt càng nhiều túi càng phình
+  const ashore = t => { t.isle = true; t.obj.position.copy(SAND); t.obj.rotation.y = 0; bearer = t; };
+  async function island(id, act, amount, n) {
+    const t = tokens.get(id), o = t.obj, dock = lane(t.at);
+    if (act === 'nhat') {
+      const s0 = purse.visible ? purse.scale.x : 0.4;
+      purse.visible = true; sfx('coin', n); setTimeout(sfx, 130, 'coin', n + 2); pop(`+${amount.toLocaleString('vi-VN')}`, id, 'plus');
+      emit(SAND.clone(), { n: 8 + n * 5, spread: 2.6, up: 4, life: 0.8, s: 0.3, g: -10, r: 0.5, colors: [GOLD, '#fff3b0', '#ff9d1f'], shape: 1 });
+      await tween(440, k => { o.position.y = TOP + Math.abs(Math.sin(k * PI * 2)) * 0.35; purse.scale.setScalar(s0 + (0.55 + n * 0.14 - s0) * k + Math.sin(k * PI) * 0.15); });
+      return fill(bag + amount);
+    }
+    watch(id);
+    if (act === 'di') {
+      fill(0); load(0); t.isle = true; sfx('chim');
+      await soar(dock, 620, 2.2); await hop(t, saddle()); o.mood = 'happy';
+      sfx('flight', 0.8); await soar(NEST.clone(), 820, 3, t);
+      flap = 0; await hop(t, SAND.clone()); ashore(t); follow(id); o.mood = 'idle'; label.hidden = false; // điện thoại nhìn gần lại lúc đang cân nhắc
+      return pulse(SAND, GOLD, 3.4, 500);
+    }
+    sfx('chim'); await hop(t, saddle()); label.hidden = true;
+    if (act === 'roi') { // túi nặng quá, quân và vàng rơi tõm xuống biển
+      await soar(SEA.clone().setY(1.7), 620, 1.2, t); sfx('slip'); o.mood = 'run';
+      const a = o.position.clone();
+      await tween(420, k => { o.position.lerpVectors(a, SEA, k * k); o.inn.rotation.z = still ? 0 : k * 5; });
+      sfx('nuoc'); shake(0.4); purse.visible = false; pop(`−${amount.toLocaleString('vi-VN')}`, id, 'minus');
+      for (const colors of [['#fff', '#8fe0f7', '#4fbfe8'], [GOLD, '#fff3b0']]) emit(SEA.clone().setY(TOP), { n: 26, spread: 4, up: 6, life: 1, s: 0.34, g: -11, r: 0.4, colors });
+      pulse(SEA.clone().setY(TOP), '#ffffff', 4.4, 700); o.inn.rotation.z = 0;
+      await tween(420); await soar(SEA.clone().setY(-0.7), 260, 0, t);
+    }
+    sfx('flight', 0.8); await soar(dock, 780, 2.8, t); await hop(t, dock);
+    if (act === 've') { purse.visible = false; sfx('home', 0.7); pop(`+${amount.toLocaleString('vi-VN')}`, id, 'plus'); emit(dock.clone().setY(1.2), { n: 30, spread: 4.5, up: 4.5, life: 1, s: 0.32, g: -9, colors: [GOLD, '#fff3b0', '#ff9d1f'], shape: 1 }); }
+    else sfx('land');
+    t.isle = false; bearer = null; o.mood = 'idle'; pulse(dock, act === 've' ? GOLD : '#4fbfe8', 5, 650); shake(0.2); settle(); follow(null);
+    soar(NEST.clone(), 1100, 3).then(() => { if (!bearer) perch(); });
+    await tween(260);
+  }
+  function stepCotich(t) {
+    const beat = still ? 0.2 : flap ? Math.sin(t * 13) * 0.75 : 0.32 + Math.sin(t * 2) * 0.06; // đậu thì khép cánh, bay thì vỗ
+    bird.wings.forEach((w, i) => { const k = i ? 1 : -1; w.rotation.set(0, flap ? 0 : k * 0.95, k * (flap ? beat : beat - 0.95)); });
+    if (bearer || purse.visible) { const p = bearer?.obj.position; if (p) purse.position.set(p.x + 0.62, p.y + 0.14, p.z + 0.12); }
+    if (!label.hidden) stick(purse.position.clone().setY(TOP - 0.1));
+  }
+
+  const make = { viet: makeViet, nhat: makeNhat, anh: makeAnh, gioi: makeGioi, cotich: makeCotich }, step = { viet: stepViet, anh: stepAnh, gioi: stepGioi, cotich: stepCotich };
   return {
-    train, robinTo, loot, stamp,
+    train, robinTo, loot, stamp, island,
     show(map) { // bày trò của bản đồ lên bàn, về trạng thái đầu ván; null là phòng tắt trò
       if (map && !built.has(map)) { built.add(map); make[map](); }
       now = map; wet = null; swoop = 0;
       for (const [id, g] of Object.entries(groups)) g.visible = id === map;
       for (const l of Object.values(lands)) l.wet = l.ripe = 0;
       for (const f of Object.values(gods)) f.up = 0;
-      if (robin) { home = 11; robin.position.copy(den(home)); robin.rotation.y = 0; fill(0); label.hidden = true; }
+      if (label) { fill(0); label.hidden = true; }
+      if (robin) { home = 11; robin.position.copy(den(home)); robin.rotation.y = 0; }
+      if (bird) { perch(); load(0); bearer = null; }
     },
     sync(g, quiet) { // đặt mọi thứ đúng theo ván, quiet là không diễn
       if (now === 'viet') sea(g, quiet);
@@ -268,6 +358,14 @@ export function tricks({ scene, tokens, lane, tween, emit, pulse, light, shake, 
         label.hidden = false; robin.visible = true;
         if (home !== g.robin.pos) { home = g.robin.pos; robin.position.copy(den(home)); }
         fill(g.robin.bag);
+      }
+      if (now === 'cotich') {
+        const id = g.khe?.n ? g.players[g.turn].id : null;
+        for (const [who, t] of tokens) {
+          if (who === id && !t.isle) { ashore(t); follow(id); } // vào lại ván lúc đang ở trên đảo
+          if (who !== id && t.isle) { t.isle = false; bearer = null; perch(); settle(0); follow(null); }
+        }
+        load(g.khe?.n ?? 0); fill(g.khe?.bag ?? 0); label.hidden = !id;
       }
     },
     step(t, dt) {

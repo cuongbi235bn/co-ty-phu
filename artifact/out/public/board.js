@@ -37,7 +37,7 @@ export const trickOf = settings => (settings.trick === false ? null : mapOf(sett
 export const JAIL = 10;
 export const JAIL_FEE = 50;
 export const GO_MONEY = 200;
-export const MAX_PLAYERS = 4;
+export const MAX_PLAYERS = 6; // đông hơn thì chờ lượt quá lâu, và mic nối từng cặp không kham nổi
 export const SPOTS = [5, 15, 25, 35]; // ở Nhật Bản đây cũng là bốn ga tàu
 
 // Mỗi thẻ có đúng một hiệu ứng, luật nằm ở playCard trong game.js, hình và cảnh diễn nằm ở cards.js theo id.
@@ -136,6 +136,13 @@ export const soaked = (g, pos) => { const t = tide(g); return t && t.region === 
 export const moneyed = g => { const [a, b] = g.players.filter(p => !p.dead).sort((x, y) => y.cash - x.cash); return a.cash > (b?.cash ?? 0) ? a : null; };
 // Bàn World Tour: tiền thưởng của dấu thứ n trong hộ chiếu
 export const stampPrize = n => 20 * 2 ** (n - 1);
+// Bàn Cổ tích: ra đảo vàng, mỗi lần nhặt là [mấy phần 30 của kho vàng, phần trăm bị nặng túi rơi xuống biển]
+export const KHE = [[2, 0], [3, 10], [5, 25], [8, 40], [12, 55]];
+// Kho vàng ít nhất bằng tiền ban đầu, về sau gấp ba tiền thuê đắt nhất của đối thủ, để cuối ván vẫn đáng tham: nhặt ba lần là đủ trả ô đó. Trả về số vàng của từng lần nhặt
+export const hoard = (g, id) => {
+  const top = Math.max(g.settings.cash, 3 * Math.max(...Object.keys(g.props).map(i => (g.props[i].owner !== id && g.props[i].owner && !g.props[i].mort ? rent(g, +i) : 0))));
+  return KHE.map(([part]) => Math.round(top * part / 300) * 10);
+};
 
 // Tiền thuê nhà = giá gốc nhân hệ số theo cấp nhà, cấp 5 là biểu tượng của thành phố.
 const HOUSE_RENT = [1, 5, 14, 36, 48, 60];

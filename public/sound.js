@@ -338,6 +338,7 @@ export function sfx(name, k = 0) {
     case 'ga': dip(.5); for (const [off, f, f2, dur] of [[0, 520, 700, .15], [.17, 640, 830, .15], [.34, 760, 1050, .2], [.55, 1050, 560, .6]]) tone(f, t + off, dur, { type: 'reed', f2, vol: .2, hold: dur * .6, vib: off > .5 ? 14 : 0 }); break
     case 'trong': dip(.7); for (const [i, off] of [0, .2, .3, .4, .6, .8, .9, 1, 1.2, 1.3, 1.4, 1.6].entries()) { drum(t + off, effects, i % 4 ? .3 : .5); if (i % 2) noise(t + off, .22, { type: 'highpass', f: 5200, vol: .13 }) } break
     case 'phao': dip(.7); for (const i of [0, 1, 2, 3, 4]) { const at = t + i * .27; tone(500, at, .22, { f2: 1700, vol: .06 }); drum(at + .2, effects, .34); for (let k = 0; k < 6; k++) noise(at + .22 + k * .04, .07, { f: 1800 + Math.random() * 3600, vol: .2 * (1 - k / 8) }) } break
+    case 'chim': dip(.5); for (const [i, n] of [84, 88, 91, 96].entries()) tone(hz(n), t + i * .085, .2, { type: 'wood', f2: hz(n + 3), bend: .05, vol: .12, vib: 11, hold: .1 }); tone(hz(98), t + .36, .5, { type: 'wood', f2: hz(91), vol: .13, vib: 9, hold: .24 }); noise(t, .5, { f: 600, f2: 1700, vol: .16, at: .2 }); break
     case 'dizzy': run([88,83,86,81,84,79], t, .085, .119, .19); break
   }
 }
@@ -640,6 +641,31 @@ const KHUC = {
     29: { u: .0675, key: -7, bai: "S4S3S1S4M4D'4D'3T1L4S4M4M3M1R4R4D2R2M2D2l2t2D4s4D3M1S4F2M2R4R2R2D4", ban: 'phong ghi', dem: ['d16f8d8d8s8d8f8d8f4d4s8d4', 4], go: 's...t...', mo: (t, out) => { for (const s of [0, 1.6, 3.2, 4.8]) tone(hz(36), t + s, 1.5, { type: 'brass', vol: .12, at: .1, hold: 1, vib: 9, out }) } }, // Sydney: Waltzing Matilda, kèn didgeridoo
     34: { u: .13, key: -5, bai: 'M4S2R4M2D2M10D4D2R2D2l2D8', ban: 'bo ghi', dem: ['d6s6d6d6f6f6d8', 2], go: 'T.s.s.', mo: (t, out) => { horn(t, out, .12, [65, 69], .09); horn(t + .2, out, .3, [65, 69], .09) } }, // New York: The Sidewalks of New York, còi taxi
     37: { u: .18, bai: 'd4r1f1m1r1s2s2s1l1m1f1r2r2r1f1m1r1d1D1t1l1s1f1m1r1d4', ban: 'phong+12 bo', dem: ['d4s4d4d4s4s4d4s4d4', 2], go: 'T.r.' }, // Paris: Can-can của Offenbach
+  },
+  cotich: { // soạn mới, mỗi khúc kể một truyện
+    1: { u: .115, bai: 's2m1s1l2s2 D2l1s1m4 s1l1D2l2s1m1 r2m1r1d4 r1m1s2l1s1m2 s8', ban: 'kim sao+12', go: 'm.c.m.cc' }, // Quạt mo của Bờm: đủng đỉnh như câu đối đáp với phú ông
+    3: { u: .13, key: 2, bai: 'M2R1D1l4 s1l1D2R4 M1S1M1R1D2l2 s1l1D1R1l4 D1R1D1l1s6', ban: 'bau tranh', go: '', mo: stream }, // Nàng tiên Ốc: nước vại xao, tiên bước ra
+    6: { u: .135, key: -2, bai: 'D2l1s1D4 R1M1R1D1l4 s2D1l1s2m2 s1l1s1m1r4 m1s1l1D1 s6', ban: 'nhi tranh', go: 'm...m...' }, // Quả thị cô Tấm: lối ru
+    8: { u: .1, bai: 'd1m1s1D1 -2D1D1 S1M1D1s1 -2s1s1 d1m1s1D1M1S1M1D1 l1D1M1L1 -2L1L1 S1M1R1D1l1s1m1s1 D2-2D2-2 M1R1D1R1D8', ban: 'trung trung+12', go: 'k.kkh.hh' }, // Cây tre trăm đốt: khắc nhập, khắc xuất
+    9: { u: .12, key: 3, bai: 's2D1R1D2l2 s1l1D1R1D4 M2R1D1R2l2 s1l1s1m1s4 D2R1M1R2D1l1 s2l1D1D6', ban: 'sao kim nhi', go: 'l.t.l.tt' }, // Trầu têm cánh phượng: lối hát đám cưới
+    11: { u: .11, bai: 'l1-1l1-1D2l2 s1-1s1-1l4 l1D1R1D1l2s2 m1-1m1-1l4 R2D1l1D2l2 s1l1s1m1r2m2 l8', ban: 'ken kim-12', go: 'T.ctT.cT' , mo: (t, out) => noise(t, 1.1, { f: 160, f2: 420, q: 1.6, vol: .7, at: .3, hold: .5, out }) }, // Cọp vằn mắc mưu: tiếng gầm rồi trống đuổi
+    13: { u: .1, key: 4, bai: 'S2S1L1S1M1R2 M1R1D1l1s4 l1D1R1M1S1M1R1D1 R2S2R4 S2S1L1S1M1R2 M1R1D1l1D1R1M1R1 D8', ban: 'ken sao+12', go: 'T.sTn.st' }, // Đám cưới chuột: kèn trống rước dâu
+    14: { u: .15, bai: 'M4S2L2 S2M1R1D4 R2M2l2D2 s6-2 l2D2R1M1S2 M8', ban: 'sao tranh', go: '', mo: (t, out) => { for (const [i, n] of [84, 88, 91, 93, 96].entries()) bell(n, t + .3 + i * 1.1, .07, 1.5, out) } }, // Cửa động Từ Thức: sáo tiên trong hang
+    16: { u: .12, bai: 'd2s1l1D2l1s1 m1s1l1s1m4 D2R1M1R2D1l1 s1l1D1R1D4 M1R1D1l1s2l2 D8', ban: 'da sao+12', go: 't...T.t.', mo: sea }, // Dưa hấu An Tiêm: đảo hoang giữa sóng
+    18: { u: .13, bai: 'D3l1D2s2 D3R1M4 R2D1R1l2D2 s6-2 M2R1D1R2l2 D8', ban: 'cong tranh', go: 'T...t.t.', mo: (t, out) => GO.G(t, out) }, // Bánh chưng Lang Liêu: lễ dâng vua Hùng
+    19: { u: .125, key: -2, bai: 's1l1D1R1M2R1D1 l2D2s4 M1S1M1R1D2R2 l1D1l1s1m4 s1l1D1R1M1R1D1l1 s8', ban: 'tranh sao+12 nhi', go: 'l...m.l.', mo: stream }, // Lâu đài Chử Đồng Tử: một đêm hiện lên bên đầm
+    21: { u: .11, bai: 'l1l1D1l1M2D2 R1R1D1l1s2l2 M1M1R1D1M2S2 L1S1M1R1M4 R1D1l1D1R1M1R1D1 l1s1m1s1l2s2 l8', ban: 'kim kim+12', go: 'T.t.c.t.' }, // Niêu cơm Thạch Sanh: tiếng đàn tích tịch tình tang
+    23: { u: .115, bai: 'd2d2s1-1s2 l1s1m1s1D4 d2d2s1-1s2 M1R1D1l1s4 D1D1R1D1l2s2 D6', ban: 'ken ken-12', go: 'TTt.T.ttTTt.TtTt', // Trống trời của Cóc: trống giục rồi mưa đổ
+      mo(t, out) { noise(t + .2, 1.4, { f: 190, f2: 70, vol: .7, q: .5, hold: .4, out }); noise(t + 3, 3.4, { type: 'highpass', f: 3200, vol: .1, at: 1, hold: 2, out }) } },
+    24: { u: .105, key: 2, bai: "s1l1D1R1M4 l1D1R1M1S4 D1R1M1S1L2S2 M1S1L1T1D'4 -2S1L1S1M1R1D1 l1D1R1M1S2L2 D'8", ban: 'sao tranh ken', go: 'T.ttT.xt', mo: (t, out) => noise(t, 6, { f: 700, f2: 1300, q: .4, vol: .16, at: .6, hold: 4, out }) }, // Cá chép hóa rồng: câu nhạc leo dần lên đỉnh thác
+    26: { u: .15, key: -3, bai: 'd4s2l2 D6l2 s2l1D1R2M2 R6-2 D2l1s1l2D2 s8', ban: 'hat bau', go: 'T.......', mo: (t, out) => gong(41, t, 5, .28, out) }, // Bọc trăm trứng: chuyện mở nước
+    27: { u: .16, key: 3, bai: 'M3R1D2l2 D3R1s4 l2D2M2R2 l6-2 S3M1R2D1l1 D6', ban: 'nhi tranh+12', go: '', mo: (t, out) => { for (let i = 0; i < 7; i++) bell([88, 91, 95, 93, 98, 96, 100][i], t + .2 + i * .82, .055, 1.3, out) } }, // Cầu Ô Thước: hai đầu sông sao
+    29: { u: .135, bai: 'l2D1M1R2D2 l1D1R1M1S4 L2S1M1R2M2 D1l1D1R1M4 S1M1R1D1l2D2 l8', ban: 'tranh hop+12 bau', go: 'n...t...', mo: (t, out) => { stream(t, out); stream(t + 2.6, out) } }, // Điện Long Vương: bọt nước và đàn dưới biển
+    31: { u: .095, bai: 's2s1s1D2s2 l1s1m1s1D4 M2M1M1R2D2 R1M1S1M1R4 S2S1M1L2S2 M1R1D1R1M2S2 -2s1l1D1R1M1S1 D8', ban: 'ken sao+12', go: 'T.ttT.tta.ttT.tt', mo: (t, out) => { for (let i = 0; i < 4; i++) GO.a(t + i * .19, out) }, tre: .8 }, // Ngựa sắt Thánh Gióng: búa rèn rồi phi nước đại
+    32: { u: .12, bai: 'l2l1s1l4 D2R1D1l4 M2R1D1l2s2 l2m2l4 D1D1R1M1R2D2 l8', ban: 'ken+12 kim', go: 'T..tT.tt', mo: (t, out) => { horn(t, out, .8, [45, 52], .16); for (const s of [3.1, 3.25, 3.4, 5]) noise(t + s, .4, { f: 900, f2: 5200, q: 2, vol: .3, at: .18, out }) } }, // Nỏ thần Cổ Loa: tù và, tên bay
+    34: { u: .165, key: -2, bai: 's2D3R1D2 l1s1m2s4 D2M3R1D2 R6-2 l1D1R2D1l1 s6', ban: 'bau sao+12', go: 'm.......', mo: (t, out) => { stream(t, out); gong(48, t, 5, .18, out) } }, // Rùa Vàng đòi gươm: mặt hồ sớm sương
+    37: { u: .14, key: 5, bai: 's2m1s1D2l2 s1l1s1m1r4 m2s1l1D2R2 D6-2 l1D1l1s1m2r2 d8', ban: 'sao hop+12', go: 't.t.n.t.' }, // Cây đa chú Cuội: khúc trông trăng
+    39: { u: .14, bai: 'D4M2S2 L2S1M1R4 M2S1L1S2M2 R1M1R1D1l4 s2D2M2R2 D8', ban: 'nhi ken tranh', go: 'T.n.x.n.', mo: (t, out) => { gong(43, t, 4, .3, out); for (const [i, n] of [79, 84, 88, 91].entries()) DAN.chuong([[n, .1 + i * .16, 1]], t, out) } }, // Điện Ngọc Hoàng: nhạc triều trên mây
   },
 }
 // Cùng một nơi thì cùng một khúc

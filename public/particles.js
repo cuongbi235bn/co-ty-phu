@@ -1,4 +1,4 @@
-// Hạt hiệu ứng. Hình hạt: 0 tròn, 1 sao, 2 giấy màu, 3 cánh hoa, 4 bông tuyết, 5 lá phong, 6 nốt nhạc, 7 đồng tiền, 8 trái tim, 9 bong bóng. Từ 6 trở lên luôn đứng thẳng
+// Hạt hiệu ứng. Hình hạt: 0 tròn, 1 sao, 2 giấy màu, 3 cánh hoa, 4 bông tuyết, 5 lá phong, 6 nốt nhạc, 7 đồng tiền, 8 trái tim, 9 bong bóng, 10 lông vũ. Từ 6 trở lên luôn đứng thẳng
 import * as THREE from 'three';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -23,7 +23,8 @@ else if(vS<5.5){float t=abs(atan(p.x,-p.y)),k=1.-abs(fract(t+.5)-.5)*2.;e=r-.12-
 else if(vS<6.5){e=length((p-vec2(-.1,.27))/vec2(.17,.125))-1.;a=1.-smoothstep(-.05,.1,e);if(abs(p.x-.045)<.03&&p.y>-.42&&p.y<.28)a=1.;if(p.x>.04&&p.x<.3&&abs(p.y+.36-(p.x-.04)*.9)<.075)a=1.;}
 else if(vS<7.5){a=1.-smoothstep(.4,.44,r);col=mix(col,vec3(.55,.3,.05),max(smoothstep(.34,.37,r),1.-smoothstep(.02,.04,abs(r-.25)))*.75);}
 else if(vS<8.5){vec2 q=vec2(p.x,.04-p.y)*2.7;e=dot(q,q)-1.;a=1.-smoothstep(-.02,.06,e*e*e-q.x*q.x*q.y*q.y*q.y);col=mix(col,vec3(1.),(1.-smoothstep(.04,.08,length(p-vec2(-.17,-.16))))*.8);}
-else{a=(1.-smoothstep(.44,.48,r))*(.22+.78*smoothstep(.33,.42,r));float s=1.-smoothstep(.05,.09,length(p-vec2(-.16,-.17)));a=max(a,s);col=mix(col,vec3(1.),s);}
+else if(vS<9.5){a=(1.-smoothstep(.44,.48,r))*(.22+.78*smoothstep(.33,.42,r));float s=1.-smoothstep(.05,.09,length(p-vec2(-.16,-.17)));a=max(a,s);col=mix(col,vec3(1.),s);}
+else{vec2 q=vec2(.86*p.x-.5*p.y,.5*p.x+.86*p.y);q.x+=q.y*q.y*.35;float w=.17*sqrt(max(0.,1.-pow((q.y+.06)/.38,2.)))*(1.-.22*step(.72,fract(q.y*7.+abs(q.x)*4.)));a=1.-smoothstep(w-.01,w+.02,abs(q.x));float v=(1.-smoothstep(.012,.024,abs(q.x)))*step(-.36,q.y)*step(q.y,.46);a=max(a,v);col=mix(col,vec3(.42,.36,.42),max(v,smoothstep(w-.05,w-.01,abs(q.x))*.75));}
 }
 else{float w=.27*(1.-pow(abs(p.y*2.1),2.))*(1.+p.y);a=1.-smoothstep(w-.03,w+.01,abs(p.x));a*=1.-smoothstep(.02,.05,p.y-.38+max(0.,.1-abs(p.x)));col=mix(col,vec3(1.),smoothstep(.1,-.4,p.y)*.6);}
 if(a*vA<.02)discard;gl_FragColor=vec4(col,a*vA);

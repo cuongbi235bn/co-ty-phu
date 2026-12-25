@@ -5,7 +5,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { newGame, act, timeout, touch, cleanSettings, RuleError } from './game.js';
 import { decide } from './bot.js';
 import { MAX_PLAYERS, boardOf, owned, worth } from './public/board.js';
-import { ITEMS, SLOTS, TITLES, MIN_ROUNDS, TOGETHER, MAX_FRIENDS, isFriend, wear, claim, owed, newDay, level, progress, titleName, finishGame } from './public/shop.js';
+import { ITEMS, SLOTS, TITLES, MIN_ROUNDS, TOGETHER, GUESS_PRIZE, MAX_FRIENDS, isFriend, wear, claim, owed, newDay, level, progress, titleName, finishGame } from './public/shop.js';
 
 const MAX_ROOMS = 1000;
 const LOBBY_GRACE = 3 * 60_000; // đủ lâu để chủ phòng chuyển sang app khác gửi link rồi quay lại mà không mất phòng
@@ -47,6 +47,14 @@ export function openRooms(store, changed = () => {}) { // changed(): có phòng 
       }));
       if (socket) sendMe(socket);
     }
+    if (g.phase !== 'over') return;
+    for (const { id, uid, socket } of humans(room)) { // hết ván mới biết ai đoán trúng
+      const r = g.rewards[id];
+      if (!r || r.guessed || g.players.find(p => p.id === id).guess !== g.winner.id) continue;
+      store.change(uid, user => { user.coins += GUESS_PRIZE; });
+      Object.assign(r, { xu: r.xu + GUESS_PRIZE, guessed: true });
+      if (socket) sendMe(socket);
+    }
   }
 
   /* Máy chơi */
@@ -59,7 +67,7 @@ export function openRooms(store, changed = () => {}) { // changed(): có phòng 
     addPlayer(room, { name, bot: true, look, title: 'Máy' });
   }
   // Thời gian trình duyệt cần để diễn xong nước vừa rồi, để máy không đi chồng lên hoạt ảnh.
-  const showTime = g => g.moves.reduce((ms, m) => ms + (m.card ? 2300 : m.done !== undefined ? 4400 : m.train ? 3600 : m.walk ? 2000 : m.robin !== undefined ? 1600 : m.loot || m.stamps ? 1500 : 1050), 1800);
+  const showTime = g => g.moves.reduce((ms, m) => ms + (m.card ? 2300 : m.done !== undefined ? 4400 : m.train ? 3600 : m.walk ? 2000 : m.robin !== undefined ? 1600 : m.loot || m.stamps ? 1500 : m.khe ? (m.khe === 'nhat' ? 500 : 2300) : 1050), 1800);
   function think(room) {
     const g = room.game;
     const ready = room.players.flatMap(p => { const move = p.bot && decide(g, p.id); return move ? [[p.id, ...move]] : []; });
@@ -135,7 +143,7 @@ export function openRooms(store, changed = () => {}) { // changed(): có phòng 
   }
 
   function addPlayer(room, who) {
-    const token = [0, 1, 2, 3].find(t => !room.players.some(p => p.token === t)); // hình quân cờ
+    const token = [...Array(MAX_PLAYERS).keys()].find(t => !room.players.some(p => p.token === t)); // hình quân cờ
     const p = { id: randomUUID(), secret: randomUUID(), token, socket: null, ...who };
     room.players.push(p);
     return p;
@@ -198,7 +206,7 @@ export function openRooms(store, changed = () => {}) { // changed(): có phòng 
       const room = { code: newCode(), players: [], settings: cleanSettings(null), game: null, chat: [], busy: 0 };
       rooms.set(room.code, room);
       const seated = sit(socket, room, addPlayer(room, me));
-      if (bots) while (room.players.length < MAX_PLAYERS) addBot(room);
+      if (bots) while (room.players.length < 4) addBot(room); // chơi nhanh thì ba máy là đủ, chờ lượt cho đỡ lâu
       return seated;
     });
 

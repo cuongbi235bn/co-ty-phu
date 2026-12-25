@@ -2,7 +2,7 @@
 export const SLOTS = { figure: 'Nhân vật', hat: 'Đội đầu', back: 'Đeo lưng', dice: 'Xúc xắc', trail: 'Vệt bước', canh: 'Phông nền' };
 // price Infinity: không bán, chỉ được tặng. region: kệ bày món này, là một miền hoặc một bản đồ trong maps.js
 const item = (id, slot, name, price, desc, extra) => ({ id, slot, name, price, desc, region: 'viet', ...extra });
-const nhat = { region: 'nhat' }, anh = { region: 'anh' }, gioi = { region: 'gioi' };
+const nhat = { region: 'nhat' }, anh = { region: 'anh' }, gioi = { region: 'gioi' }, cotich = { region: 'cotich' };
 export const ITEMS = [
   item('trau', 'figure', 'Trâu', 0, 'Đội nón lá, đeo khoen mũi vàng', { region: 'bac' }),
   item('voi', 'figure', 'Voi', 0, 'Voi Tây Nguyên quấn băng thổ cẩm', { region: 'trung' }),
@@ -25,6 +25,9 @@ export const ITEMS = [
   item('gautruc', 'figure', 'Gấu trúc Tứ Xuyên', 650, 'Cài lá trúc trên đầu để dành ăn dần', gioi),
   item('chuottui', 'figure', 'Chuột túi Sydney', 700, 'Đeo găng đấm bốc, địu con trong túi', gioi),
   item('canhcut', 'figure', 'Cánh cụt Cape Town', 450, 'Sống ở bãi biển mà vẫn đội mũ len', gioi),
+  item('coc', 'figure', 'Cóc Kiện Trời', 500, 'Nghiến răng một cái là có mây mưa trên đầu', cotich),
+  item('tho', 'figure', 'Thỏ Ngọc', 650, 'Giã thuốc trên cung trăng xong thì xuống chơi cờ', cotich),
+  item('chep', 'figure', 'Chép Hóa Rồng', 780, 'Mới vượt Vũ Môn, sừng rồng còn chưa mọc hết', cotich),
   item('phuong', 'figure', 'Nguyệt Phượng', Infinity, 'Linh vật của game. Đuôi uốn thành vầng trăng, mỗi chóp giữ một đồng tiền', { region: 'bac' }),
   item('goc', 'hat', 'Nguyên bản', 0, 'Đồ đội đầu riêng của từng con vật'),
   item('khanran', 'hat', 'Khăn rằn', 180, 'Quấn ngang đầu kiểu Nam Bộ'),
@@ -41,6 +44,9 @@ export const ITEMS = [
   item('sombrero', 'hat', 'Sombrero', 240, 'Mũ rộng vành Mexico, viền tua len bảy màu', gioi),
   item('nguyetque', 'hat', 'Vòng nguyệt quế', 300, 'Vòng lá của người thắng cuộc ở Athens', gioi),
   item('pharaon', 'hat', 'Khăn Pharaon', 440, 'Khăn sọc vàng xanh, rắn hổ mang canh trước trán', gioi),
+  item('quathi', 'hat', 'Quả thị', 200, 'Thị thơm rụng xuống đầu, cô Tấm ở bên trong', cotich),
+  item('nonsat', 'hat', 'Nón sắt Gióng', 340, 'Nón sắt vua ban, cài thêm nhành tre đằng ngà', cotich),
+  item('binhthien', 'hat', 'Mũ Ngọc Hoàng', 440, 'Mũ bình thiên, chuỗi ngọc rủ trước sau', cotich),
   item('khong', 'back', 'Không đeo', 0, 'Để lưng trống cho nhẹ'),
   item('gui', 'back', 'Gùi Tây Nguyên', 200, 'Gùi tre đựng đầy ngô và cà phê'),
   item('dieu', 'back', 'Cánh diều', 230, 'Diều giấy đỏ vàng sau lưng'),
@@ -52,6 +58,8 @@ export const ITEMS = [
   item('aochoang', 'back', 'Áo choàng vua', 420, 'Nhung đỏ viền lông chồn', anh),
   item('balo', 'back', 'Ba lô phượt', 240, 'Có túi ngủ cuộn bên trên và ca sắt bên hông', gioi),
   item('khinhkhi', 'back', 'Khinh khí cầu', 460, 'Khinh khí cầu nhỏ buộc sau lưng, bay lơ lửng theo bạn', gioi),
+  item('danthan', 'back', 'Đàn Thạch Sanh', 280, 'Đàn kêu tích tịch tình tang, giặc nghe cũng lui', cotich),
+  item('canhchim', 'back', 'Cánh chim thần', 460, 'Đôi cánh lửa từng chở vàng qua biển', cotich),
   item('nga', 'dice', 'Trắng ngà', 0, 'Xúc xắc thường', { face: '#fffaf0', pip: '#3a1a22', one: '#e2352c' }),
   item('gom', 'dice', 'Gốm Bát Tràng', 140, 'Men trắng, chấm xanh lam', { face: '#f4fbff', pip: '#1f5fbf', one: '#1f5fbf' }),
   item('sonmai', 'dice', 'Sơn mài', 180, 'Đỏ son, chấm vàng', { face: '#b5281f', pip: '#ffd257', one: '#ffd257' }),
@@ -64,7 +72,9 @@ export const ITEMS = [
   item('tudor', 'dice', 'Hoa hồng Tudor', 300, 'Hoa hồng đỏ trắng trên nền xanh thẫm', { ...anh, face: '#1b2f5c', pip: '#e8372f', one: '#e8372f', cham: 'hong' }),
   item('diacau', 'dice', 'Địa cầu', 260, 'Biển xanh, đất liền và đường kinh tuyến', { ...gioi, face: '#3a9fdc', pip: '#fffdf4', one: '#ffd257', nen: 'dat' }),
   item('carnival', 'dice', 'Carnival Rio', 320, 'Sọc bốn màu, chấm hình sao', { ...gioi, face: '#ffe08a', pip: '#4a1d6b', one: '#c4124f', nen: 'mua', cham: 'sao' }),
-  // hình hạt: 0 tròn, 1 sao, 2 giấy, 3 cánh hoa, 4 bông tuyết, 5 lá phong, 6 nốt nhạc, 7 đồng tiền, 8 trái tim, 9 bong bóng. g: rơi nhanh (âm) hay bay lên (dương)
+  item('khevang', 'dice', 'Khế vàng', 260, 'Mỗi chấm là một lát khế chín', { ...cotich, face: '#1f7a4c', pip: '#ffd84a', one: '#ff9d2a', cham: 'khe' }),
+  item('trongdong', 'dice', 'Trống đồng', 320, 'Mặt trống có ngôi sao và vành chim lạc', { ...cotich, face: '#d99a3c', pip: '#fff3cf', one: '#e2352c', nen: 'trong' }),
+  // hình hạt: 0 tròn, 1 sao, 2 giấy, 3 cánh hoa, 4 bông tuyết, 5 lá phong, 6 nốt nhạc, 7 đồng tiền, 8 trái tim, 9 bong bóng, 10 lông vũ. g: rơi nhanh (âm) hay bay lên (dương)
   item('bui', 'trail', 'Bụi đường', 0, 'Chút bụi dưới chân', { colors: ['#ffffff'], shape: 0 }),
   item('domdom', 'trail', 'Đom đóm', 150, 'Đốm sáng xanh vàng', { colors: ['#d9ff5c', '#fff8a0', '#8ef06a'], shape: 0 }),
   item('hoadao', 'trail', 'Cánh đào', 190, 'Hoa đào rơi theo bước', { colors: ['#ff8fb5', '#ffc2d6', '#ff6d9c'], shape: 3 }),
@@ -76,6 +86,8 @@ export const ITEMS = [
   item('dongvang', 'trail', 'Vàng Sherwood', 300, 'Túi vàng thủng, tiền rơi dọc đường', { ...anh, colors: ['#ffc63a', '#ffe07a'], shape: 7 }),
   item('bongbong', 'trail', 'Bong bóng Maldives', 200, 'Bong bóng nước nổi lên quanh chân', { ...gioi, colors: ['#5fd0f0', '#a6ecff', '#8fb8ff'], shape: 9, g: 0.8 }),
   item('traitim', 'trail', 'Trái tim Paris', 260, 'Tim hồng tim đỏ bay theo bước', { ...gioi, colors: ['#ff4f7b', '#ff8fb5', '#e2352c'], shape: 8, g: -1.2 }),
+  item('longngong', 'trail', 'Lông ngỗng Mỵ Châu', 240, 'Rắc lông ngỗng dọc đường để người sau tìm tới', { ...cotich, colors: ['#ffffff', '#fff3d8', '#dcebf7'], shape: 10, g: -1.2 }),
+  item('nganha', 'trail', 'Sao Ngân Hà', 280, 'Bụi sao vương lại khi qua cầu Ô Thước', { ...cotich, colors: ['#8fb8ff', '#d9b8ff', '#fff3a6'], shape: 1, g: 0.6 }),
   // tranh của từng phông nằm ở canh.js
   item('tianang', 'canh', 'Tia nắng', 0, 'Nắng tỏa theo màu của bạn trong phòng'),
   item('halong', 'canh', 'Vịnh Hạ Long', 340, 'Thuyền buồm đỏ giữa những đảo đá', { region: 'bac' }),
@@ -95,6 +107,9 @@ export const ITEMS = [
   item('giza', 'canh', 'Hoàng hôn Giza', 320, 'Kim tự tháp và nhân sư giữa cát vàng', gioi),
   item('paris', 'canh', 'Paris buổi chiều', 400, 'Tháp Eiffel dưới trời hồng', gioi),
   item('cucquang', 'canh', 'Cực quang Reykjavik', 460, 'Dải sáng xanh tím múa trên trời tuyết', gioi),
+  item('cungtrang', 'canh', 'Đêm Cung Trăng', 420, 'Trăng tròn sau gốc đa chú Cuội, hoa mộc rơi', cotich),
+  item('thuycung', 'canh', 'Thủy Cung', 380, 'Điện Long Vương giữa san hô và đàn cá', cotich),
+  item('thiendinh', 'canh', 'Thiên Đình', 460, 'Điện Ngọc Hoàng trên biển mây vàng', cotich),
 ];
 export const itemOf = id => ITEMS.find(i => i.id === id);
 export const has = (user, i) => !i.price || user.owned.includes(i.id);
@@ -240,6 +255,7 @@ export function merge(base, mine, theirs) {
 /* Kết thúc ván: ván với bạn bè được gấp đôi ván với máy. Đấu tay đôi với một máy thì nhanh xong nên chỉ được nửa */
 export const MIN_ROUNDS = 5; // ván quá ngắn thì không tính, tránh mở ván rồi bỏ để cày xu
 export const TOGETHER = 10; // bạn bè bỏ ván trước vòng này thì tính như chơi với máy, tránh mở thêm tài khoản cho có mặt
+export const GUESS_PRIZE = 30; // phá sản rồi mà đoán trúng người thắng
 export const reward = ({ won, solo, duel }) => (won ? 120 : 60) / (solo ? (duel ? 4 : 2) : 1);
 export function finishGame(user, { won, solo, duel, worth, gain, hotels, regions, classic }) { // trả về { xu, level, titles }: level là cấp vừa lên hoặc null
   const s = user.stats, before = level(s).level, had = opened(s);

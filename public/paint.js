@@ -1,7 +1,7 @@
 // Tranh in trên mặt bàn. Đơn vị vẽ trùng toạ độ x, z của bàn 3D, gốc ở giữa bàn.
 import { BOARD, boardOf, squareName } from './board.js';
 
-export const TEAM = ['#e2402f', '#2f7fe0', '#f6a51a', '#2c9f58'];
+export const TEAM = ['#e2402f', '#2f7fe0', '#f6a51a', '#2c9f58', '#6a35b0', '#ff9fd0'];
 export const GROUP = ['#9c5a33', '#55bde6', '#ea5c9f', '#f28a22', '#dc3b34', '#f6c51d', '#2f9f59', '#4b55c9'];
 export const INK = '#3a1a22', GOLD = '#ffc63a', PAPER = '#fff8e6', EDGE = '#a89c92'; // EDGE: viền ô chưa có chủ, xám trung tính để không lẫn với màu người chơi nào
 const TAU = Math.PI * 2;
@@ -15,6 +15,17 @@ export function center(i) {
   return [[a, b], [-b, a], [-a, -b], [b, -a]][side(i)];
 }
 export const size = i => (i % 10 === 0 ? [L, L] : side(i) % 2 ? [L, W] : [W, L]);
+// Chỗ đứng của quân thứ n khi có count quân chung một ô: tới bốn quân thì hai cột, đông hơn thì ba cột
+export function foot(i, n, count, jailed) {
+  const [x, z] = i % 10 ? layout(i).stand : center(i), many = count > 4, col = n % 3 - 1, row = Math.floor(n / 3);
+  if (jailed) return many ? [x - 0.38 + col * 0.55, z - 0.83 + row * 0.56] : [x - 0.38 + (n - (count - 1) / 2) * 0.5, z - 0.55]; // trong lồng
+  if (i === 10) return [many ? x + (n - (count - 1) / 2) * 0.5 : x - 0.85 + n * 0.57, z + 0.85]; // ghé thăm, đứng ngoài lồng
+  if (many && isFlat(i)) return [x + (n % 2 ? 0.36 : -0.36), z + (Math.floor(n / 2) - 1) * 0.58]; // ô nằm ngang hẹp bề ngang nên hai cột ba hàng
+  if (many) return i % 10 ? [x + col * 0.6, z - 0.12 + row * 0.62] : [x + col * 0.9, z - 0.35 + row];
+  const wide = i % 10 === 0 ? 0.62 : isFlat(i) ? 0.36 : 0.42, side = n % 2 ? wide : -wide;
+  if (i % 10) return [x + (count > 1 ? side : 0), z + (count > 2 ? (n < 2 ? -0.12 : 0.55) : 0)];
+  return count === 1 ? [x, z + 0.25] : [x + side, z + (count > 2 ? (n < 2 ? -0.35 : 0.65) : 0.25)];
+}
 export function squareAt(x, z) {
   return BOARD.findIndex((_, i) => {
     const [cx, cz] = center(i), [w, d] = size(i);
@@ -76,6 +87,11 @@ const MOTIF = {
   wau: [0.42, (c, l) => { path(c, 'M-.21 .2A.21 .3 0 0 1 .21 .2', null, 0.055, l); dot(c, 0, 0.1, 0.055, l); }],
   wmy: [0.4, (c, l, d) => { path(c, 'M-.2 .3v-.1h.07V.08h.07V-.06H.06V.08h.07V.2H.2v.1z', l); path(c, 'M-.2-.31h.4L0-.14z', d); }],
   wphi: [0.4, (c, l, d) => { path(c, 'M-.2 .12L0-.14.2 .12', null, 0.08, l); path(c, 'M-.2 .31L0 .1.2 .31z', d); }],
+  cque: [0.46, (c, l, d) => { for (const y of [-0.16, 0.16]) path(c, `M-.23 ${y}H.23M0 ${y}V${y - 0.3}`, null, 0.05, d); around(c, 5, () => path(c, 'M0 0C-.09-.08-.07-.2 0-.25.07-.2.09-.08 0 0z', l)); }], // phên tre, lát khế
+  crung: [0.44, (c, l, d) => { path(c, 'M0 .3C-.2 .1-.16-.16 0-.3.16-.16.2 .1 0 .3z', d); path(c, 'M0 .28V-.24M0 .1l.12-.12M0 .1l-.12-.12M0-.06l.09-.1M0-.06l-.09-.1', null, 0.045, l); }], // lá rừng
+  cnuoc: [0.44, (c, l) => { path(c, 'M-.22 .22c.12 0 .2-.08.2-.18a.13 .13 0 1 0-.2 .1M.22 .22c-.1 0-.18-.04-.22-.1', null, 0.05, l); dot(c, 0.1, -0.2, 0.045, l); }], // sóng cuộn
+  cdo: [0.44, (c, l, d) => { path(c, 'M-.2 .31V.02L0-.18 .2 .02V.31z', d); path(c, 'M-.22 .04C-.1 0-.06-.1 0-.24 .06-.1.1 0 .22 .04M-.1 .31V.12H.1V.31', null, 0.05, l); }], // mái đình
+  ctroi: [0.5, (c, l) => { path(c, 'M-.2 .16a.1 .1 0 0 1 .03-.2.14 .14 0 0 1 .26-.06.11 .11 0 0 1 .1 .26z', l); dot(c, 0.2, -0.2, 0.035, l); }], // mây
   wuc: [0.4, (c, l) => { dot(c, 0, 0, 0.06, l); around(c, 8, () => dot(c, 0, -0.16, 0.032, l)); }],
 };
 /* Hoa văn từng miền trên dải màu: thổ cẩm, sóng biển, khăn rằn */
@@ -291,12 +307,14 @@ const DIE_FACE = {
   song: c => { for (let y = 5; y >= 0; y--) for (let x = -1; x < 5; x++) for (const [r, k] of [[4, '#5c8bd6'], [3.5, '#2450a4'], [2.2, '#3f6dc0'], [1.7, '#1d3f8a']]) dot(c, x * 6 + (y % 2 ? 6 : 3), 27 - y * 4.6, r, k); },
   soc: c => { c.globalAlpha = 0.62; for (const p of [2, 14]) { c.fillStyle = '#174a35'; c.fillRect(p, 0, 7, 24); c.fillRect(0, p, 24, 7); } c.globalAlpha = 1; path(c, 'M5.500 0v24M17.500 0v24M0 5.500h24M0 17.500h24', null, 0.6, '#ffd257'); path(c, 'M11.500 0v24M0 11.500h24', null, 0.5, '#fff6dc'); },
   dat: c => { path(c, 'M0 8h24M0 16h24M12 0v24M5 0q-4 12 0 24M19 0q4 12 0 24', null, 0.45, '#8fd2f5'); path(c, 'M2 3c4-3 8-1 9 1s-2 3-2 5-3 4-4 2-4-2-4-5zM14 9c3-3 7-2 8 1s-1 4-2 7-3 5-4 2-1-3-2-5-1-4 0-5zM4 17c2-1 5 0 5 2s-2 4-4 3-3-4-1-5z', '#6cc05e', 0.5, '#2f7f4a'); },
+  trong: c => { for (const r of [11.4, 8.6]) dot(c, 12, 12, r, null, 0.5, '#8a4a1c'); at(c, 12, 12, 1, () => { around(c, 24, () => path(c, 'M-.7-11.200h1.400l-.7 1.700z', '#8a4a1c')); around(c, 7, () => path(c, 'M-2.600-6.700C-1.600-7.200-.9-7.100-.3-6.800L.4-8.200C.9-7.500 1-7 .9-6.500L2.500-6.300 1-5.800C.7-5.400.2-5.200-.7-5.200-.4-5.700-.5-6-.8-6.200-1.400-6.500-1.900-6.600-2.600-6.700z', '#8a4a1c')); dot(c, 0, 0, 5.300, '#eeb95a', 0.4, '#8a4a1c'); around(c, 12, () => path(c, 'M-.9-1.500L0-5l.9 3.500z', '#fff0bd', 0.25, '#8a4a1c')); }); },
   mua: c => ['#ff9db8', '#8fdccb', '#c0a9f2'].forEach((k, i) => { for (const p of [-24, 0, 24]) path(c, `M${p + i * 6} 0h6l24 24h-6z`, k); }),
 };
 // Hình thay cho chấm tròn, bán kính 1
 const DIE_PIP = {
   dao: (c, k) => { around(c, 5, () => path(c, 'M0 0C-.75-.3-.62-1-.18-1.050L0-.86 .18-1.050C.62-1 .75-.3 0 0z', k)); around(c, 5, () => path(c, 'M0 0V-.42', null, 0.07, '#fff')); dot(c, 0, 0, 0.17, '#ffd34f'); },
   hong: (c, k) => { around(c, 5, () => dot(c, 0, -0.62, 0.44, k, 0.07, '#ffd9a0')); c.rotate(TAU / 10); around(c, 5, () => dot(c, 0, -0.34, 0.27, '#fff6ea')); dot(c, 0, 0, 0.2, '#ffd34f'); },
+  khe: (c, k) => { c.lineJoin = 'round'; for (const [w, z] of [[0.86, '#7a4a12'], [0.62, k]]) { c.lineCap = 'round'; around(c, 5, () => path(c, 'M0 0V-.86', null, w, z)); } dot(c, 0, 0, 0.42, '#fff3b0'); around(c, 5, () => path(c, 'M0-.3V-.72', null, 0.1, '#fff3b0')); },
   sao: (c, k) => { c.lineJoin = 'round'; path(c, 'M0-1.150L.31-.43 1.090-.355.5.165.675.93 0 .53-.675.93-.5.165-1.090-.355-.31-.43z', k, 0.2, k); },
 };
 export function paintDie(c, w, n, { face, pip, one, nen, cham }) {

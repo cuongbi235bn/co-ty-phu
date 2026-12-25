@@ -2,12 +2,13 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from './RoundedBoxGeometry.js';
 import { BOARD, MAPS, boardOf, mapOf, trickOf } from './board.js';
-import { TEAM, INK, GOLD, EDGE, HALF, L, MAT, center, size, squareAt, layout, isFlat, paintBoard, paintGround, paintDrum, paintMat, paintRug } from './paint.js';
+import { TEAM, INK, GOLD, EDGE, HALF, L, MAT, center, size, squareAt, layout, isFlat, foot, paintBoard, paintGround, paintDrum, paintMat, paintRug } from './paint.js';
 import { still, toon, inkM, figure, pose, die, dressDie, canvasTexture, landscape, boat, lantern, gate, cage, bus } from './models.js';
 import { landmark, landOf, airOf, shownMap, showMap, kept, stars, scaffold, hammer } from './landmarks.js';
 import { nhat } from './nhat.js';
 import { anh } from './anh.js';
 import { gioi } from './thegioi.js';
+import { cotich } from './cotich.js';
 import { tricks } from './trick.js';
 import { particles, pulses, ribbon, trailOf } from './particles.js';
 import { scenery } from './studio.js';
@@ -63,7 +64,7 @@ const canvasOf = img => { const c = document.createElement('canvas'); c.width = 
 /* Đồ bày riêng của từng bản đồ: tấm trải dưới bàn, sa bàn, thuyền, khay xúc xắc, cổng Xuất phát, xe ở góc, cảnh điểm du lịch. Dựng một lần rồi giữ lại */
 const DECOR = {
   viet: { mat: paintMat, ground: paintGround, drum: paintDrum, land: landscape, gate, turn: Q, ride: bus, boats: () => [[boat('#ffb52e'), -1.6, 6.3, 0.5], [boat('#e2402f'), 0.2, 7.5, -0.35], [boat('#7cc04f'), 0.9, 4.2, 0.2]] },
-  nhat, anh, gioi,
+  nhat, anh, gioi, cotich,
 }, decors = {};
 const at = (g, i, dx, dz, r = 0, s = 1, parent = scene) => { const [x, z] = center(i); g.position.set(x + dx, TOP, z + dz); g.rotation.y = r; g.scale.setScalar(s); parent.add(g); return g; };
 function furnish({ land, boats, drum, gate, turn, ride }) {
@@ -241,19 +242,12 @@ export function setHero(look) { // sảnh: nhân vật của bạn đứng trư�
   });
 }
 const FULL = 0.95;
-function stand(i, n, count, jailed) {
-  const { x, z } = lane(i), wide = i % 10 === 0 ? 0.62 : isFlat(i) ? 0.36 : 0.42;
-  if (jailed) return V(x - 0.38 + (n - (count - 1) / 2) * 0.5, TOP + 0.08, z - 0.55); // trong lồng
-  if (i === 10) return V(x - 0.85 + n * 0.57, TOP, z + 0.85); // ghé thăm, đứng ngoài lồng
-  if (i % 10) return V(x + (count > 1 ? (n % 2 ? wide : -wide) : 0), TOP, z + (count > 2 ? (n < 2 ? -0.12 : 0.55) : 0));
-  if (count === 1) return V(x, TOP, z + 0.25);
-  return V(x + (n % 2 ? wide : -wide), TOP, z + (count > 2 ? (n < 2 ? -0.35 : 0.65) : 0.25));
-}
+const stand = (i, n, count, jailed) => { const [x, z] = foot(i, n, count, jailed); return V(x, jailed ? TOP + 0.08 : TOP, z); };
 function settle(ms = 220) {
   const spots = new Map();
-  for (const t of tokens.values()) if (t.obj.visible) { const key = `${t.at}${t.jail}`; spots.set(key, [...(spots.get(key) ?? []), t]); }
+  for (const t of tokens.values()) if (t.obj.visible && !t.isle) { const key = `${t.at}${t.jail}`; spots.set(key, [...(spots.get(key) ?? []), t]); }
   for (const list of spots.values()) list.forEach((t, n) => {
-    const from = t.obj.position.clone(), to = stand(t.at, n, list.length, t.jail), s0 = t.obj.scale.x, s1 = list.length > 1 || t.at === 10 ? 0.66 : FULL, r0 = t.obj.rotation.y;
+    const from = t.obj.position.clone(), to = stand(t.at, n, list.length, t.jail), s0 = t.obj.scale.x, s1 = list.length > 4 ? 0.57 : list.length > 1 || t.at === 10 ? 0.66 : FULL, r0 = t.obj.rotation.y;
     if (!ms) { t.obj.position.copy(to); t.obj.scale.setScalar(s1); t.obj.rotation.y = 0; return; }
     tween(ms, k => { t.obj.position.lerpVectors(from, to, ease(k)); t.obj.scale.setScalar(s0 + (s1 - s0) * k); t.obj.rotation.y = r0 * (1 - k); });
   });
@@ -562,8 +556,8 @@ function own(i, q, team, quiet) {
     }
   }
 }
-// Diễn trò riêng của bản đồ: đi tàu (người, ga), Robin Hood đi (ô, lấy của ai, bao nhiêu), gặp Robin (người, tiền), đóng dấu (người, châu, tiền)
-export const train = (...a) => trick.train(...a), robinTo = (...a) => trick.robinTo(...a), loot = (...a) => trick.loot(...a), stamp = (...a) => trick.stamp(...a);
+// Diễn trò riêng của bản đồ: đi tàu (người, ga), Robin Hood đi (ô, lấy của ai, bao nhiêu), gặp Robin (người, tiền), đóng dấu (người, châu, tiền), đảo vàng (người, việc, tiền, lần nhặt)
+export const train = (...a) => trick.train(...a), robinTo = (...a) => trick.robinTo(...a), loot = (...a) => trick.loot(...a), stamp = (...a) => trick.stamp(...a), island = (...a) => trick.island(...a);
 export function setLand(g, quiet) {
   trick.sync(g, quiet);
   const shows = Object.entries(g.props).map(([i, q]) => own(+i, q, q.owner ? g.players.find(p => p.id === q.owner).token : null, quiet));

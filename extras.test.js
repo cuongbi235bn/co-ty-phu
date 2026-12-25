@@ -8,8 +8,8 @@ import { newGame, act, timeout, cleanSettings, RuleError } from './game.js';
 import { decide } from './bot.js';
 import { openStore } from './store.js';
 import { openRooms } from './rooms.js';
-import { BOARD, PRESETS, REGIONS, SETTINGS } from './public/board.js';
-import { ITEMS, SLOTS, STREAK, LEVEL_COINS, TITLE_COINS, starter, wear, claim, streak, missions, finishGame, level, itemOf, tidy, merge, owed, reward } from './public/shop.js';
+import { BOARD, MAX_PLAYERS, PRESETS, REGIONS, SETTINGS } from './public/board.js';
+import { ITEMS, SLOTS, STREAK, LEVEL_COINS, TITLE_COINS, TOGETHER, GUESS_PRIZE, starter, wear, claim, streak, missions, finishGame, level, itemOf, tidy, merge, owed, reward } from './public/shop.js';
 import { cutLine } from './public/ui.js';
 import { MAPS } from './public/maps.js';
 import { CANH } from './public/canh.js';
@@ -18,9 +18,9 @@ const denied = (p, re) => assert.rejects(p, e => e instanceof RuleError && re.te
 
 const mixed = () => Object.fromEntries(Object.entries(SETTINGS).map(([k, { opts }]) => [k, opts[Math.floor(Math.random() * opts.length)][0]]));
 for (const preset of ['nhanh', 'coDien', 'luật trộn']) {
-  test(`4 máy chơi 60 ván ${preset} tới hết, không đi sai luật`, () => {
+  test(`4 và 6 máy chơi 60 ván ${preset} tới hết, không đi sai luật`, () => {
     for (let n = 0; n < 60; n++) {
-      const g = newGame([0, 1, 2, 3].map(t => ({ id: `p${t}`, name: `P${t}`, token: t })), cleanSettings(PRESETS[preset] ?? { ...mixed(), rounds: 50 }));
+      const g = newGame(Array.from({ length: n % 2 ? MAX_PLAYERS : 4 }, (_, t) => ({ id: `p${t}`, name: `P${t}`, token: t })), cleanSettings(PRESETS[preset] ?? { ...mixed(), rounds: 50 }));
       for (let k = 0; g.phase !== 'over'; k++) {
         assert.ok(k < 30_000, `ván không kết thúc, đang ở ${g.phase}`);
         const ready = g.players.flatMap(p => { const m = decide(g, p.id); return m ? [[p.id, ...m]] : []; });
@@ -138,7 +138,7 @@ test('hồ sơ có từ trước khi có phông nền thì được phông mặc
 test('có chủ thì công trình nào, cấp nào cũng mang màu chủ', async () => {
   const hooks = registerHooks({ resolve: (name, from, next) => next(JSM[name] ? `three/examples/jsm/${JSM[name]}` : name, from) });
   const { landmark } = await import('./public/landmarks.js'), { TEAM } = await import('./public/paint.js'), { Color } = await import('three');
-  for (const f of ['nhat', 'anh', 'thegioi']) await import(`./public/${f}.js`);
+  for (const f of ['nhat', 'anh', 'thegioi', 'cotich']) await import(`./public/${f}.js`);
   hooks.deregister();
   const ink = new Color(TEAM[1]), painted = (i, n, team, map) => { // số đỉnh tô đúng màu của người chơi 1, bare để không tính viền nền đất
     const { array } = landmark(i, n, team, true, map).body.children[0].geometry.attributes.color;
@@ -406,4 +406,64 @@ test('sửa thẳng số xu thì bị kéo về mức kiếm được, người 
   assert.equal(tidy(u).coins, u.coins);
   assert.equal(wear(u, 'rong', true), null);
   assert.equal(tidy(u).coins, u.coins);
+});
+
+test('phòng chứa sáu người, mỗi người một màu, người thứ bảy bị chặn; chơi nhanh với máy vẫn bốn người', async () => {
+  const s = openStore(':memory:'), { rooms, connect } = openRooms(s), { TEAM } = await import('./public/paint.js');
+  const plug = () => {
+    const on = {}, { uid } = s.guest();
+    connect({ data: { uid }, on: (e, fn) => { on[e] = fn; }, emit() {} });
+    return (e, d) => new Promise(done => on[e](d, done));
+  };
+  const all = Array.from({ length: MAX_PLAYERS + 1 }, plug), { code } = await all[0]('create', { name: 'An' });
+  for (const ask of all.slice(1, -1)) assert.ok((await ask('join', { name: 'Bạn', code })).ok);
+  assert.match((await all.at(-1)('join', { name: 'Trễ', code })).error, /đủ người/);
+  const { players } = rooms.get(code);
+  assert.deepEqual([MAX_PLAYERS, players.length, new Set(players.map(p => TEAM[p.token])).size, players.every(p => TEAM[p.token])], [6, 6, 6, true]);
+  assert.ok((await all[0]('start')).ok);
+  const solo = await all.at(-1)('create', { name: 'Trễ', bots: true });
+  assert.equal(rooms.get(solo.code).players.length, 4);
+  for (const ask of all) await ask('leave');
+  s.close();
+});
+
+test('phá sản thì được đoán ai thắng một lần, đoán trúng thì hết ván được thêm xu', async () => {
+  const s = openStore(':memory:'), { rooms, connect } = openRooms(s);
+  const plug = () => {
+    const on = {}, { uid } = s.guest();
+    connect({ data: { uid }, on: (e, fn) => { on[e] = fn; }, emit() {} });
+    const ask = (e, d) => new Promise(done => on[e](d, done));
+    return { ask, act: (type, data) => ask('act', { type, data }), xu: () => s.get(uid).coins - 600 };
+  };
+  const [a, b, c, d] = [plug(), plug(), plug(), plug()], { code, id: idA } = await a.ask('create', { name: 'An' });
+  const [idB, idC, idD] = [(await b.ask('join', { name: 'Bình', code })).id, (await c.ask('join', { name: 'Chi', code })).id, (await d.ask('join', { name: 'Dũng', code })).id];
+  await a.ask('start');
+  const g = rooms.get(code).game;
+  g.round = TOGETHER;
+  assert.match((await a.act('guess', { id: idD })).error, /[Pp]há sản/); // còn chơi thì chưa được đoán
+  await a.act('quit');
+  for (const id of [idA, 'x', undefined]) assert.match((await a.act('guess', { id })).error, /còn trong ván/);
+  assert.ok((await a.act('guess', { id: idD })).ok);
+  assert.match((await a.act('guess', { id: idC })).error, /đã đoán/);
+  assert.match((await a.act('roll')).error, /không còn trong ván/);
+  assert.equal(a.xu(), 60); // chưa hết ván thì chưa biết trúng hay trật
+  await b.act('quit'); await b.act('guess', { id: idC });
+  await c.act('quit');
+  assert.equal(g.winner.id, idD);
+  await a.ask('settings'); // phòng báo lại lần nữa cũng không cộng thêm
+  assert.deepEqual([a, b, c, d].map(p => p.xu()), [60 + GUESS_PRIZE, 60, 60, 120 + TITLE_COINS]);
+  assert.deepEqual([idA, idB].map(id => [g.rewards[id].xu, g.rewards[id].guessed]), [[60 + GUESS_PRIZE, true], [60, undefined]]);
+  for (const p of [a, b, c, d]) await p.ask('leave');
+  s.close();
+});
+
+test('mấy quân đứng chung một ô cũng không chồng lên nhau, không lọt ra ngoài ô', async () => {
+  const { foot, center, size } = await import('./public/paint.js');
+  for (let i = 0; i < 40; i++) for (const jailed of i === 10 ? [false, true] : [false]) for (let count = 1; count <= MAX_PLAYERS; count++) {
+    const [cx, cz] = center(i), [w, d] = size(i), at = Array.from({ length: count }, (_, n) => foot(i, n, count, jailed));
+    for (const [n, [x, z]] of at.entries()) {
+      assert.ok(Math.abs(x - cx) < w / 2 && Math.abs(z - cz) < d / 2, `ô ${i}, quân ${n + 1}/${count} ra ngoài ô`);
+      for (const [px, pz] of at.slice(0, n)) assert.ok(Math.hypot(x - px, z - pz) > 0.49, `ô ${i}, ${count} quân đứng chồng nhau`);
+    }
+  }
 });

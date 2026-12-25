@@ -84,7 +84,7 @@ const lamp = (c, x, y, k) => { glow(c, x, y - 37 * k, 17 * k, '#ffd77a'); at(c, 
 const bird = (c, x, y, s, color = INK) => path(c, `M${x - 3 * s} ${y - s}q${1.7 * s} ${-1.4 * s} ${3 * s} ${s}q${1.3 * s} ${-2.4 * s} ${3 * s} ${-s}`, null, 0.55 * s, color);
 
 /* o: [bản đồ, ô] của công trình. soi: có bóng nước.
-   troi và dat là màu từ trên xuống; sau(c, W, T, B) vẽ phía sau công trình, truoc(...) vẽ đè phía trước. */
+   nho: thu nhỏ công trình cao quá khung. troi và dat là màu từ trên xuống; sau(c, W, T, B) vẽ phía sau công trình, truoc(...) vẽ đè phía trước. */
 export const CANH = {
   halong: { o: ['viet', 34], soi: 1, troi: ['#3f9fd4', '#a5dfe9', '#fff1cd'], dat: ['#7fd8dc', '#2b9fb8', '#1c7f9c'],
     sau: (c, W, T) => { sun(c, W * 0.5, -T * 0.66, 6); cloud(c, '#ffffffd0', [-W * 0.1, -T * 0.78, 14], [W * 0.92, -T * 0.42, 11]); ridge(c, W, 24, 15, '#a9cfd0', 4, 1); ridge(c, W, 36, 21, '#74aea8', 8, 1); ridge(c, W, 13, 12, '#4c9488', 2, 1); },
@@ -151,13 +151,31 @@ export const CANH = {
   maldives: { o: ['gioi', 5], soi: 1, troi: ['#1f9fe0', '#8fdff0', '#f0fff4'], dat: ['#6fe6dc', '#2fc4cc', '#f5e2ac'],
     sau: (c, W, T) => { sun(c, W * 0.3, -T * 0.74, 6); cloud(c, '#fff', [W * 0.66, -T * 0.3, 16], [-W * 0.5, -T * 0.74, 12]); fill(c, W, -5, 1, ['#1f8fc4', '#3fb8d4']); },
     truoc: (c, W, T, B) => { ripples(c, W, B * 0.7, '#ffffffc0'); frond(c, W * 1.02, -T - 2, near(W), -1); } },
+
+  cungtrang: { o: ['cotich', 37], nho: 0.8, troi: ['#1c1650', '#4a3a94', '#a889d0'], dat: ['#e6dcf0', '#b9a9d8', '#8a78b8'],
+    sau: (c, W, T) => { stars(c, W, T, 60); const x = -W * 0.08; glow(c, x, -T * 0.42, 62, '#fff0b8'); dot(c, x, -T * 0.42, 27, '#fff4cc'); for (const [a, b, s] of [[-0.45, -0.35, 0.16], [0.45, 0.2, 0.2], [0.2, -0.55, 0.1], [-0.2, 0.55, 0.13]]) dot(c, x + a * 27, -T * 0.42 + b * 27, s * 27, '#f0dca0'); cloud(c, '#cdb8f0b0', [W * 0.6, -T * 0.62, 15], [-W * 0.84, -T * 0.3, 14]); ridge(c, W, 9, 36, '#8f7cc0', 4, 1); },
+    truoc: (c, W, T, B) => { for (const [x, y, s] of [[0.5, 0.45, 5], [0.78, 0.72, 7], [-0.86, 0.7, 6], [0.2, 0.82, 4]]) { c.beginPath(); c.ellipse(W * x, B * y, s, s * 0.32, 0, 0, 7); c.fillStyle = '#7f6cae'; c.fill(); c.strokeStyle = '#5a4a88'; c.lineWidth = 0.5; c.stroke(); } petals(c, W, T, B, '#ffd35a', 26, 6); } },
+  thuycung: { o: ['cotich', 29], troi: ['#0c4a8c', '#1f93bc', '#8fe6da'], dat: ['#f0e0ac', '#cdb884', '#8f9a86'],
+    sau: (c, W, T) => {
+      at(c, W * 0.1, -T - 10, 1, () => { for (const a of [-0.75, -0.42, -0.1, 0.24, 0.6]) { c.save(); c.rotate(a); path(c, 'M-2 0H2L12 130H-12z', '#ffffff1c'); c.restore(); } });
+      ridge(c, W, 24, 26, '#2f86a8', 6, 1); ridge(c, W, 13, 17, '#256f94', 11, 1);
+      strew(Math.round(W / 9), 5, (r, i) => { const x = (r() * 2 - 1) * W, s = 0.7 + r() * 0.7, k = ['#ff7f8f', '#ffb052', '#c98af0'][i % 3]; c.lineCap = 'round'; for (const [w, z] of [[3.6, INK], [2.4, k]]) path(c, `M${x} 2v${-11 * s}m0 ${5 * s}l${-5 * s} ${-5 * s}v${-4 * s}m${5 * s} ${6 * s}l${5 * s} ${-5 * s}v${-5 * s}`, null, w * s, z); });
+    },
+    truoc: (c, W, T, B) => {
+      strew(Math.round(W / 8), 13, (r, i) => { const x = (r() * 2 - 1) * W, y = -T * (0.3 + r() * 0.55), s = (0.8 + r() * 0.7) * (r() < 0.5 ? 1 : -1); c.save(); c.translate(x, y); c.scale(s, Math.abs(s)); path(c, 'M-4 0C-2-3.200 3-3.200 5 0 3 3.200-2 3.200-4 0L-7.500-2.600V2.600z', ['#ff9a3a', '#ffe06a', '#ff7f9c'][i % 3], 0.7); dot(c, 3, -0.5, 0.55, INK); c.restore(); });
+      strew(22, 17, r => { const x = (r() * 2 - 1) * W, y = B * 0.5 - r() * (T + B * 0.3), q = 0.6 + r() * 1.6; dot(c, x, y, q, '#ffffff40', 0.3, '#ffffffd0'); });
+      for (const [x, k] of [[-0.95, 1.1], [-0.84, 0.8], [0.8, 0.9], [0.93, 1.3]]) at(c, W * x, B, k, () => { for (const [w, z] of [[4, INK], [2.8, '#3fae6a']]) path(c, 'M0 0C-6-9 6-16 0-26S4-38 1-44M5 0C10-8 2-14 7-24', null, w, z); });
+    } },
+  thiendinh: { o: ['cotich', 39], troi: ['#f08a4a', '#ffc96a', '#fff3cc'], dat: ['#fffaf0', '#ffe3c0', '#f7bf9a'],
+    sau: (c, W, T) => { sun(c, -W * 0.1, -T * 0.5, 17, '#fff6cf'); cloud(c, '#fff3dcd0', [W * 0.55, -T * 0.6, 17], [-W * 0.86, -T * 0.52, 14], [W * 0.95, -T * 0.24, 15]); for (let i = -4; i < 5; i++) cloud(c, i % 2 ? '#ffd9a8' : '#ffe8c4', [i * W * 0.27, 1, 20 + (i & 3) * 4]); },
+    truoc: (c, W, T, B) => { for (const [y, s, k] of [[B * 0.42, 15, '#fff'], [B * 0.74, 20, '#fff6e8'], [B * 1.02, 26, '#ffe9d0']]) { c.fillStyle = k; c.fillRect(-W, y - 0.4, 2 * W, B); for (let i = -3; i < 4; i++) cloud(c, k, [(i + (y > B ? 0.5 : 0) + (s === 20 ? 0.25 : 0)) * W * 0.4 + W * 0.12, y, s]); } for (const [x, y, s] of [[0.32, 0.72, 1.4], [0.5, 0.82, 1.1], [-0.72, 0.78, 1.2]]) bird(c, W * x, -T * y, s, '#fff'); } },
 };
 
 const LOOK = { wide: [660, 380, 60], tall: [480, 740, 50] }; // [rộng, cao, phần trời], theo khung ngang ở phòng chờ và khung dọc ở phòng thử đồ
 // shoot([bản đồ, ô]) trả về ảnh công trình cùng số đo thật: v là cạnh ảnh, h là chiều cao công trình
 export function paintCanh(id, shape, shoot) {
-  const { o, soi, troi, dat, sau, truoc } = CANH[id], [w, h, T] = LOOK[shape], canvas = Object.assign(document.createElement('canvas'), { width: w, height: h }), c = canvas.getContext('2d');
-  const k = h / 100, W = w / k / 2, B = 100 - T, wide = shape === 'wide', size = wide ? 50 : 40, x = wide ? -W * 0.56 : 0, y = wide ? 13 : 7;
+  const { o, soi, nho = 1, troi, dat, sau, truoc } = CANH[id], [w, h, T] = LOOK[shape], canvas = Object.assign(document.createElement('canvas'), { width: w, height: h }), c = canvas.getContext('2d');
+  const k = h / 100, W = w / k / 2, B = 100 - T, wide = shape === 'wide', size = (wide ? 50 : 40) * nho, x = wide ? -W * 0.56 : 0, y = wide ? 13 : 7;
   c.setTransform(k, 0, 0, k, w / 2, T * k); c.lineJoin = 'round';
   fill(c, W, -T, 1, troi);
   sau(c, W, T, B);

@@ -1,5 +1,5 @@
 // Máy chơi: nhìn ván như một người chơi, trả về một thao tác cho act(), hoặc null nếu chưa cần làm gì.
-import { BOARD, JAIL_FEE, SPOTS, boardOf, moneyed, noSpot, owned, rent, cityRent, groupOf, hasHouses, buildError, takeCost, takeError } from './public/board.js';
+import { BOARD, JAIL_FEE, SPOTS, boardOf, moneyed, noSpot, KHE, owned, rent, cityRent, groupOf, hasHouses, buildError, takeCost, takeError } from './public/board.js';
 
 const best = (list, score) => list.reduce((a, b) => (a === undefined || score(b) > score(a) ? b : a), undefined);
 
@@ -87,6 +87,10 @@ export function decide(g, id) {
       const ahead = i => [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].reduce((sum, n) => sum + toll((i + n) % BOARD.length) * (6 - Math.abs(7 - n)) / 36, 0);
       const stop = best(SPOTS, i => (i === p.pos ? 20 : !noSpot(g) && !g.props[i].owner && BOARD[i].price <= spare ? value(g, p, i) : -toll(i)) - ahead(i));
       return stop === p.pos ? ['stay'] : ['ride', { pos: stop }];
+    }
+    case 'khe': { // nhặt tiếp khi phần được thêm còn lớn hơn phần dễ mất
+      const { n, bag, gold } = g.khe;
+      return [(bag + gold[n]) * (100 - KHE[n][1]) > bag * 100 ? 'pick' : 'home'];
     }
     case 'end': return build || ['end'];
     default: {

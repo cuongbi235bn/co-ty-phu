@@ -402,6 +402,7 @@ for (const preset of ['nhanh', 'coDien', 'luật trộn']) {
           debt: [['sellHouse', { pos: pick(mine) }], ['dropLand', { pos: pick(mine) }]],
           festival: [['festival', { pos: pick(mine) }]],
           train: [['ride', { pos: pick(SPOTS) }], ['stay']],
+          khe: [['pick'], ['pick'], ['home']],
           end: [['build', { pos: pick(mine.filter(i => !buildError(g, p, i))) }], ['build', { pos: pick(mine), level: pick([1, 2, 3, 4, 5]) }], ['end']],
         }[g.phase];
         const roll = Math.random();

@@ -1,7 +1,7 @@
 // Luật chơi. Không biết gì về mạng: server gọi act() khi người chơi bấm, timeout() khi hết giờ.
 import { randomInt } from 'node:crypto';
 import {
-  BOARD, CARDS, SETTINGS, PRESETS, JAIL, JAIL_FEE, GO_MONEY, SPOTS, MAPS, trickOf, tide, moneyed, stampPrize,
+  BOARD, CARDS, SETTINGS, PRESETS, JAIL, JAIL_FEE, GO_MONEY, SPOTS, MAPS, trickOf, tide, moneyed, stampPrize, KHE, hoard,
   owned, rent, worth, hasHouses, buildError, buildSites, takeCost, takeError, specialWin, noSpot, nextSpot, squareName, boardOf, cardText, groupOf,
 } from './public/board.js';
 
@@ -83,6 +83,7 @@ function settle(g) {
     if (!takeError(g, p, g.landed)) return setPhase(g, 'takeover');
   }
   if (trickOf(g.settings) === 'nhat' && SPOTS.includes(g.landed) && !g.rode) return setPhase(g, 'train');
+  if (trickOf(g.settings) === 'cotich' && SPOTS.includes(g.landed) && !g.rode) { g.khe = { n: 0, bag: 0, gold: hoard(g, p.id) }; return setPhase(g, 'khe'); }
   if (g.again) return setPhase(g, 'roll');
   if (owned(g, p.id).some(i => !buildError(g, p, i))) return setPhase(g, 'end');
   nextTurn(g);
@@ -96,7 +97,7 @@ function nextTurn(g) {
   if (g.endsAt && Date.now() >= g.endsAt) return finish(g, richest(g), 'Hết giờ, tổng tài sản lớn nhất');
   if (wrapped && g.settings.rounds && g.round >= g.settings.rounds) return finish(g, richest(g), 'Hết số vòng, tổng tài sản lớn nhất');
   if (wrapped) g.round++;
-  Object.assign(g, { turn: i, doubles: 0, again: false, rode: false, spotBought: false, landed: null, debt: null, card: null });
+  Object.assign(g, { turn: i, doubles: 0, again: false, rode: false, spotBought: false, khe: null, landed: null, debt: null, card: null });
   say(g, { turn: cur(g).id, round: g.round });
   if (wrapped) newRound(g);
   if (cur(g).skip) {
@@ -129,6 +130,11 @@ function meetRobin(g, p) {
   r.bag = rich ? r.bag - n : 0;
   g.moves.push({ loot: n, id: p.id });
   say(g, rich ? `${p.name} giàu nhất bàn, gặp Robin Hood nên mất ${-n} tr` : `${p.name} gặp Robin Hood, ôm cả túi vàng ${n} tr`);
+}
+function leaveIsland(g, p, out) { // rời đảo vàng: chim chở về hoặc rơi xuống biển
+  g.moves.push({ khe: out, id: p.id, amount: g.khe.bag });
+  Object.assign(g, { khe: null, rode: true });
+  settle(g);
 }
 function stampPassport(g, p) {
   const { region, area } = boardOf(g.settings)[p.pos];
@@ -420,6 +426,7 @@ export function timeout(g) {
   else if (g.phase === 'debt') autoRaise(g);
   else if (g.phase === 'festival') settle(g);
   else if (g.phase === 'train') ACTIONS.stay(g, p);
+  else if (g.phase === 'khe') ACTIONS.home(g, p);
   else nextTurn(g);
   if (here && p.dead) Object.assign(p, { away: false, left: null }); // hết giờ đúng lúc trả nợ rồi phá sản thì vẫn là người chơi thật, không phải bỏ máy
   pruneTrades(g);
@@ -482,6 +489,26 @@ const ACTIONS = {
     go(g, pos, false, true);
   },
   stay(g, p) { need(g, p, 'train'); g.rode = true; settle(g); },
+  pick(g, p) { // nhặt thêm vàng trên đảo
+    need(g, p, 'khe');
+    const { khe } = g, gold = khe.gold[khe.n];
+    if (!khe.n) g.moves.push({ khe: 'di', id: p.id });
+    if (randomInt(100) < KHE[khe.n][1]) {
+      say(g, `${p.name} tham vàng nặng túi, rơi xuống biển mất ${khe.bag} tr`);
+      return leaveIsland(g, p, 'roi');
+    }
+    khe.n++; khe.bag += gold;
+    g.moves.push({ khe: 'nhat', id: p.id, amount: gold, n: khe.n });
+    if (khe.n === KHE.length) return ACTIONS.home(g, p);
+    touch(g);
+  },
+  home(g, p) {
+    need(g, p, 'khe');
+    if (!g.khe.n) { Object.assign(g, { khe: null, rode: true }); return settle(g); } // chưa ra đảo
+    p.cash += g.khe.bag;
+    say(g, `${p.name} ăn khế trả vàng, mang về ${g.khe.bag} tr`);
+    leaveIsland(g, p, 've');
+  },
   buy(g, p) {
     need(g, p, 'buy');
     const s = BOARD[p.pos];
@@ -594,6 +621,14 @@ const ACTIONS = {
     tryDebt(g);
     if (g.phase === 'festival' && !owned(g, cur(g).id).length) settle(g); // vừa đổi hết đất, không còn chỗ mở lễ hội
   },
+  guess(g, p, { id }) { // người đã phá sản đoán ai thắng, rooms.js thưởng xu lúc hết ván
+    if (!p.dead) no('Phá sản rồi mới được đoán');
+    if (p.guess) no('Bạn đã đoán rồi');
+    const o = byId(g, id);
+    if (!o || o.dead) no('Chọn một người còn trong ván');
+    p.guess = id;
+    say(g, `${p.name} đoán ${o.name} sẽ thắng`);
+  },
   quit(g, p) { if (cur(g) !== p || g.phase !== 'debt') p.left = g.round; bankrupt(g, p, cur(g) === p && g.phase === 'debt' ? g.debt.to : null); },
   back() {}, // chỉ để báo "tôi còn đây", act() lo phần còn lại
 };
@@ -601,7 +636,7 @@ const ACTIONS = {
 export function act(g, id, type, data) {
   if (g.phase === 'over') no('Ván đã kết thúc');
   const p = byId(g, id);
-  if (!p || p.dead) no('Bạn không còn trong ván');
+  if (!p || (p.dead && type !== 'guess')) no('Bạn không còn trong ván');
   if (!Object.hasOwn(ACTIONS, type)) no('Thao tác không hợp lệ');
   if (p.away) {
     p.away = false;

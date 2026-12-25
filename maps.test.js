@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BOARD, CARDS, MAPS, PRESETS, SETTINGS, SPOTS, boardOf, cardText, rent, squareName, tide } from './public/board.js';
+import { BOARD, CARDS, MAPS, PRESETS, SETTINGS, SPOTS, boardOf, cardText, hoard, rent, squareName, tide } from './public/board.js';
 import { RuleError, act, applyRoll, cleanSettings, newGame, timeout } from './game.js';
 import { decide } from './bot.js';
 
@@ -130,6 +130,43 @@ test('Nước Anh: thuế vào túi Robin Hood, người giàu nhất gặp thì
   applyRoll(g, [3, 4]);
   assert.deepEqual([c.cash, g.robin.bag > 0], [1360, true]); // sang vòng mới nên túi lại có tiền
   assert.equal(g.players.reduce((n, p) => n + p.cash, g.robin.bag), 1300 + 1440 + 1000 + 360);
+});
+
+test('Cổ tích: ra đảo nhặt vàng, dừng thì mang về, rơi thì mất hết phần đang ôm, ra đôi vẫn đổ tiếp', () => {
+  const visit = (extra, dice = [1, 2]) => { const [g, a, b] = start('cotich', extra); a.pos = 5 - dice[0] - dice[1]; if (a.pos < 0) a.pos += 40; g.props[5].owner = a.id; applyRoll(g, dice); return [g, a, b]; };
+  const [g, a, b] = visit();
+  assert.deepEqual([g.phase, g.khe], ['khe', { n: 0, bag: 0, gold: [100, 150, 250, 400, 600] }]);
+  denied(() => act(g, b.id, 'pick'), /lượt/);
+  assert.equal(decide(g, a.id)[0], 'pick');
+  act(g, a.id, 'pick'); // lần đầu không bao giờ rơi
+  assert.deepEqual([g.khe.bag, a.cash, g.phase], [100, 1500, 'khe']);
+  act(g, a.id, 'home');
+  assert.deepEqual([a.cash, g.khe, g.players[g.turn]], [1600, null, b]);
+  denied(() => act(g, a.id, 'pick'), /lượt/);
+
+  const ends = new Set();
+  for (let k = 0; ends.size < 2; k++) { // lần nhặt thứ năm: hoặc rơi mất hết, hoặc chim tự chở về với cả túi
+    assert.ok(k < 1000);
+    const [h, x] = visit();
+    Object.assign(h.khe, { n: 4, bag: 900 });
+    act(h, x.id, 'pick');
+    assert.equal(h.khe, null);
+    ends.add(x.cash);
+  }
+  assert.deepEqual([...ends].sort(), [1500, 3000]);
+
+  const [d, x] = visit({}, [1, 1]);
+  timeout(d); // hết giờ khi chưa ra đảo thì ở lại
+  assert.deepEqual([d.phase, d.players[d.turn], x.cash], ['roll', x, 1500]);
+  const [m, y] = visit();
+  for (const [n, bag, move] of [[3, 500, 'pick'], [4, 900, 'home']]) { Object.assign(m.khe, { n, bag }); assert.equal(decide(m, y.id)[0], move); }
+  timeout(m); // hết giờ giữa chừng thì mang về phần đã nhặt
+  assert.equal(y.cash, 2400);
+  const top = who => { const [q, z, t] = start('cotich'); q.props[39] = { owner: [z, t][who].id, houses: 5, mort: false }; return [hoard(q, z.id).reduce((s, x) => s + x), rent(q, 39)]; };
+  assert.equal(top(0)[0], 1500); // đất đắt của chính mình thì không tính
+  const [all, toll] = top(1);
+  assert.ok(Math.abs(all - 3 * toll) <= 25, `${all} so với tiền thuê ${toll}`);
+  assert.notEqual(visit({ trick: false })[0].phase, 'khe');
 });
 
 test('tắt trò riêng thì bàn nào cũng chơi như thường, phòng cũ chưa có nút này thì vẫn bật', () => {
