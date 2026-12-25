@@ -5,7 +5,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { newGame, act, timeout, touch, cleanSettings, RuleError } from './game.js';
 import { decide } from './bot.js';
 import { MAX_PLAYERS, boardOf, owned, worth } from './public/board.js';
-import { ITEMS, SLOTS, TITLES, MIN_ROUNDS, TOGETHER, GUESS_PRIZE, MAX_FRIENDS, isFriend, wear, claim, owed, newDay, level, progress, titleName, finishGame } from './public/shop.js';
+import { ITEMS, SLOTS, TITLES, MIN_ROUNDS, TOGETHER, GUESS_BETS, GUESS_RATE, MAX_FRIENDS, isFriend, wear, claim, owed, newDay, level, progress, titleName, finishGame } from './public/shop.js';
 
 const MAX_ROOMS = 1000;
 const LOBBY_GRACE = 3 * 60_000; // đủ lâu để chủ phòng chuyển sang app khác gửi link rồi quay lại mà không mất phòng
@@ -34,25 +34,29 @@ export function openRooms(store, changed = () => {}) { // changed(): có phòng 
     const g = room.game;
     if (!g) return;
     g.rewards ??= {};
-    if (g.round < MIN_ROUNDS) return;
-    for (const { id, uid, socket } of humans(room)) {
-      const p = g.players.find(x => x.id === id), land = owned(g, id);
-      if (id in g.rewards || !(p.dead || g.phase === 'over')) continue;
-      g.rewards[id] = null;
-      if (p.away) continue; // bỏ máy đi thay tới cuối thì không có thưởng
-      const solo = !g.players.some(o => o !== p && !o.bot && (o.left ?? TOGETHER) >= TOGETHER);
-      g.rewards[id] = store.change(uid, user => finishGame(user, {
-        won: g.winner?.id === id, solo, duel: g.players.length < 3, worth: worth(g, p), gain: worth(g, p) - g.settings.cash, hotels: p.hotels, classic: g.settings.build === 'set',
-        regions: new Set(land.map(i => boardOf(g.settings)[i].region).filter(Boolean)).size,
-      }));
-      if (socket) sendMe(socket);
+    if (g.round >= MIN_ROUNDS) {
+      for (const { id, uid, socket } of humans(room)) {
+        const p = g.players.find(x => x.id === id), land = owned(g, id);
+        if (id in g.rewards || !(p.dead || g.phase === 'over')) continue;
+        g.rewards[id] = null;
+        if (p.away) continue; // bỏ máy đi thay tới cuối thì không có thưởng
+        const solo = !g.players.some(o => o !== p && !o.bot && (o.left ?? TOGETHER) >= TOGETHER);
+        g.rewards[id] = store.change(uid, user => finishGame(user, {
+          won: g.winner?.id === id, solo, duel: g.players.length < 3, worth: worth(g, p), gain: worth(g, p) - g.settings.cash, hotels: p.hotels, classic: g.settings.build === 'set',
+          regions: new Set(land.map(i => boardOf(g.settings)[i].region).filter(Boolean)).size,
+        }));
+        if (socket) sendMe(socket);
+      }
     }
     if (g.phase !== 'over') return;
-    for (const { id, uid, socket } of humans(room)) { // hết ván mới biết ai đoán trúng
-      const r = g.rewards[id];
-      if (!r || r.guessed || g.players.find(p => p.id === id).guess !== g.winner.id) continue;
-      store.change(uid, user => { user.coins += GUESS_PRIZE; });
-      Object.assign(r, { xu: r.xu + GUESS_PRIZE, guessed: true });
+    g.bets ??= {};
+    for (const { id, uid, socket } of humans(room)) { // hết ván thì tất toán tiền cược thật, kể cả ván ngắn
+      const p = g.players.find(x => x.id === id);
+      if (!p?.guess || !p.bet || id in g.bets) continue;
+      const back = !!p.voided || g.players.some(o => o !== p && !o.bot && !o.dead && o.away); // có người bỏ ván thì trả lại tiền cược
+      const won = !back && p.guess === g.winner.id, payout = back ? p.bet : won ? p.bet * GUESS_RATE : 0;
+      if (payout) store.change(uid, user => { user.coins += payout; });
+      g.bets[id] = { amount: p.bet, won, back, payout };
       if (socket) sendMe(socket);
     }
   }
@@ -254,8 +258,17 @@ export function openRooms(store, changed = () => {}) { // changed(): có phòng 
     });
 
     on('act', ({ type, data }) => {
-      const { room, player } = seat();
-      act(room.game ?? fail('Ván chưa bắt đầu'), player.id, type, data);
+      const { room, player } = seat(), g = room.game ?? fail('Ván chưa bắt đầu');
+      if (type === 'guess') {
+        const amount = data?.amount;
+        if (!GUESS_BETS.includes(amount)) fail('Chọn mức cược hợp lệ');
+        if (store.get(player.uid).coins < amount) fail(`Bạn không đủ ${amount} xu để đặt cược`);
+        act(g, player.id, type, data);
+        store.change(player.uid, user => { user.coins -= amount; });
+        sendMe(socket);
+        return;
+      }
+      act(g, player.id, type, data);
     });
 
     on('chat', ({ text }) => {

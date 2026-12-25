@@ -4,6 +4,7 @@ import {
   BOARD, CARDS, SETTINGS, PRESETS, JAIL, JAIL_FEE, GO_MONEY, SPOTS, MAPS, trickOf, tide, moneyed, stampPrize, KHE, hoard,
   owned, rent, worth, hasHouses, buildError, buildSites, takeCost, takeError, specialWin, noSpot, nextSpot, squareName, boardOf, cardText, groupOf,
 } from './public/board.js';
+import { GUESS_BETS, MIN_ROUNDS, canBet } from './public/shop.js';
 
 export class RuleError extends Error {}
 const no = msg => { throw new RuleError(msg); };
@@ -415,6 +416,9 @@ function autoRaise(g) {
   tryDebt(g);
 }
 
+// Có người bỏ ván thì kết quả không còn công bằng với ai đã đặt cược, rooms.js trả lại tiền
+const voidBets = g => { for (const p of g.players) if (p.bet) p.voided = true; };
+
 export function timeout(g) {
   if (g.phase === 'over') return;
   if (g.phase === 'auction') { closeAuction(g); return pruneTrades(g); } // người thắng có thể không còn đủ tiền cho đề nghị cũ
@@ -428,6 +432,7 @@ export function timeout(g) {
   else if (g.phase === 'train') ACTIONS.stay(g, p);
   else if (g.phase === 'khe') ACTIONS.home(g, p);
   else nextTurn(g);
+  if (!here && p.dead) voidBets(g);
   if (here && p.dead) Object.assign(p, { away: false, left: null }); // hết giờ đúng lúc trả nợ rồi phá sản thì vẫn là người chơi thật, không phải bỏ máy
   pruneTrades(g);
 }
@@ -621,15 +626,19 @@ const ACTIONS = {
     tryDebt(g);
     if (g.phase === 'festival' && !owned(g, cur(g).id).length) settle(g); // vừa đổi hết đất, không còn chỗ mở lễ hội
   },
-  guess(g, p, { id }) { // người đã phá sản đoán ai thắng, rooms.js thưởng xu lúc hết ván
-    if (!p.dead) no('Phá sản rồi mới được đoán');
-    if (p.guess) no('Bạn đã đoán rồi');
+  guess(g, p, { id, amount }) { // người đã phá sản đặt cược xu thật ai thắng, rooms.js trừ xu ngay và tất toán lúc hết ván
+    if (!p.dead) no('Phá sản rồi mới được đặt cược');
+    if (p.guess) no('Bạn đã đặt cược rồi');
+    if (g.round < MIN_ROUNDS) no(`Từ vòng ${MIN_ROUNDS} mới được đặt cược`);
+    if (!canBet(g, p)) no('Tự bỏ ván thì không được đặt cược');
+    if (!GUESS_BETS.includes(amount)) no('Chọn mức cược hợp lệ');
     const o = byId(g, id);
     if (!o || o.dead) no('Chọn một người còn trong ván');
     p.guess = id;
-    say(g, `${p.name} đoán ${o.name} sẽ thắng`);
+    p.bet = amount;
+    say(g, `${p.name} đặt ${amount} xu cho ${o.name} thắng`);
   },
-  quit(g, p) { if (cur(g) !== p || g.phase !== 'debt') p.left = g.round; bankrupt(g, p, cur(g) === p && g.phase === 'debt' ? g.debt.to : null); },
+  quit(g, p) { if (cur(g) !== p || g.phase !== 'debt') { p.left = g.round; voidBets(g); } bankrupt(g, p, cur(g) === p && g.phase === 'debt' ? g.debt.to : null); },
   back() {}, // chỉ để báo "tôi còn đây", act() lo phần còn lại
 };
 

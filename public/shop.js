@@ -200,7 +200,7 @@ export const LEVEL_COINS = 100, TITLE_COINS = 200; // thưởng một lần khi 
 const OPENED = Date.UTC(2026, 11, 24) / 86400_000; // ngày mở game
 function most({ stats }) {
   const days = Math.max(0, today() - OPENED) + 1, perDay = MISSIONS.reduce((n, m) => n + m.coins, 0) + STREAK.coins / STREAK.days;
-  return Math.ceil(2 * (starter().coins + stats.games * 120 + (level(stats).level - 1) * LEVEL_COINS + opened(stats).length * TITLE_COINS + days * perDay));
+  return Math.ceil(2 * (starter().coins + stats.games * (120 + GUESS_BETS.at(-1) * (GUESS_RATE - 1)) + (level(stats).level - 1) * LEVEL_COINS + opened(stats).length * TITLE_COINS + days * perDay));
 }
 const spent = ({ owned }) => owned.map(id => itemOf(id).price).filter(Number.isFinite).reduce((a, b) => a + b, 0);
 
@@ -255,7 +255,10 @@ export function merge(base, mine, theirs) {
 /* Kết thúc ván: ván với bạn bè được gấp đôi ván với máy. Đấu tay đôi với một máy thì nhanh xong nên chỉ được nửa */
 export const MIN_ROUNDS = 5; // ván quá ngắn thì không tính, tránh mở ván rồi bỏ để cày xu
 export const TOGETHER = 10; // bạn bè bỏ ván trước vòng này thì tính như chơi với máy, tránh mở thêm tài khoản cho có mặt
-export const GUESS_PRIZE = 30; // phá sản rồi mà đoán trúng người thắng
+export const GUESS_BETS = [20, 50, 100, 200]; // các mức xu đặt cược khi đã phá sản
+export const GUESS_RATE = 2; // thắng nhận gấp đôi tiền cược (lãi 1:1), thua mất tiền cược
+// Chỉ người phá sản thật được cược, và không cược ở ván quá ngắn: tự bỏ ván rồi cược theo ý đồng bọn là cày được xu
+export const canBet = (g, p) => p.dead && !p.guess && g.phase !== 'over' && g.round >= MIN_ROUNDS && (p.left == null || p.away);
 export const reward = ({ won, solo, duel }) => (won ? 120 : 60) / (solo ? (duel ? 4 : 2) : 1);
 export function finishGame(user, { won, solo, duel, worth, gain, hotels, regions, classic }) { // trả về { xu, level, titles }: level là cấp vừa lên hoặc null
   const s = user.stats, before = level(s).level, had = opened(s);

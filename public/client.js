@@ -6,7 +6,7 @@ import * as World from './world.js';
 import { CONTINENT } from './trick.js';
 import { TEAM, GROUP } from './paint.js';
 import { portrait, sight, machine, thumb, backdrop } from './studio.js';
-import { itemOf, MIN_ROUNDS, GUESS_PRIZE, isFriend } from './shop.js';
+import { itemOf, MIN_ROUNDS, GUESS_BETS, GUESS_RATE, canBet, isFriend } from './shop.js';
 import * as Profile from './profile.js';
 import * as Voice from './voice.js';
 import { $, h, button, money, toast, icon, memo, sure, stage, tem, tems, tile, medal, facts, lettering, cutLine, rich, countTo, replay, flash, star, banner, cutin, flyCoins, still } from './ui.js';
@@ -127,6 +127,7 @@ socket.on('me', async ({ user, token, late }) => {
   if (switched) save({ ...saved(), name: user.name }); // tên nhớ trên máy là của người trước
   if (document.body.dataset.screen === 'home') Profile.gate();
   if (met && seat && state && !state.game) renderLobby(); // nút Kết bạn đổi theo
+  if (bet?.open && state?.game) askWinner(state.game, view().me);
 });
 socket.on('connect_error', e => { if (!socket.active) { toast(e.message); setTimeout(() => socket.connect(), 5000); } });
 
@@ -161,7 +162,7 @@ async function goHome() {
   screen('home');
   if (!$('logo').querySelector('img')) $('logo').append(...['nga', 'nga'].map(id => h('img', { src: thumb({ id, slot: 'dice' }), alt: '' })));
   showInvite();
-  $('cell').close(); bet?.close();
+  $('cell').close(); betDismissed = false; bet?.close();
   Profile.gate();
 }
 
@@ -215,8 +216,9 @@ $('copy').onclick = async () => {
 };
 $('invite').onclick = () => Profile.openProfile('friend');
 $('leave').onclick = async () => {
-  const over = state?.game?.phase === 'over' || state?.game?.players.find(p => p.id === seat.id)?.dead;
-  if (!over && !await sure('Rời ván là bỏ hết tài sản và không vào lại được.', 'Rời ván')) return;
+  const g = state?.game, me = g?.players.find(p => p.id === seat.id), over = !g || g.phase === 'over';
+  if (!over && me?.dead && me.bet && !await sure(`Bạn đang cược ${me.bet} xu. Rời ván trước khi hết sẽ mất tiền cược này.`, 'Rời ván')) return;
+  if (!over && !me?.dead && !await sure('Rời ván là bỏ hết tài sản và không vào lại được.', 'Rời ván')) return;
   if ((await send('leave')).ok) leave();
 };
 function leave() { save({ name: saved().name }); location.hash = ''; $('code').value = ''; goHome(); }
@@ -554,7 +556,7 @@ function renderGame() {
     li.classList.toggle('dead', p.dead);
     countTo(li.querySelector('.cash'), p.cash);
     li.querySelector('.asset').replaceChildren(icon('v-ks'), worth(g, p).toLocaleString('vi-VN'));
-    li.querySelector('.tems').replaceChildren(...[me.guess === p.id && tem('cup', 'Bạn đoán', 'gold'), ...(p.dead ? [tem('vo', 'Phá sản')] : [!online ? tem('mat', 'Mất mạng', 'red') : p.away && tem('may', 'Máy đi thay', 'blue'), ...held(p)])].filter(Boolean));
+    li.querySelector('.tems').replaceChildren(...[me.guess === p.id && tem('cup', me.bet ? `Cược ${me.bet} xu` : 'Bạn đoán', 'gold'), ...(p.dead ? [tem('vo', 'Phá sản')] : [!online ? tem('mat', 'Mất mạng', 'red') : p.away && tem('may', 'Máy đi thay', 'blue'), ...held(p)])].filter(Boolean));
   });
 
   drawMics();
@@ -591,23 +593,48 @@ function rollButton() {
   };
   return button('roll', [h('span', {}, 'Đổ xúc xắc'), h('small', {}, 'Giữ để lắc')], drop, { class: 'primary', onpointerdown: lift, oncontextmenu: e => e.preventDefault() });
 }
-let bet = null; // hộp mời đoán, bấm Thôi thì cả ván không mời lại
+let bet = null, betDismissed = false, betAmount = GUESS_BETS[1]; // hộp mời đặt cược, bấm Thôi thì mở lại được bằng nút trong bảng
+function reopenBet() {
+  const { g, me } = view();
+  betDismissed = false;
+  askWinner(g, me);
+}
 function askWinner(g, me) {
-  if (!me.dead) { bet = null; return; }
-  if (me.guess || g.phase === 'over') { bet?.close(); return; }
+  if (!me.dead) { bet = null; betDismissed = false; return; }
+  if (!canBet(g, me)) { bet?.close(); return; }
+  if (betDismissed) return;
+  const coins = Profile.me?.coins ?? 0, afford = GUESS_BETS.filter(n => n <= coins);
+  if (!afford.includes(betAmount)) betAmount = afford.at(-1) ?? GUESS_BETS[0];
+  const broke = !afford.length, win = betAmount * GUESS_RATE;
   if (!bet) {
-    const box = bet = h('dialog', { class: 'doan', 'aria-label': 'Đoán ai thắng', onclose: () => { document.body.append($('toast')); box.remove(); } }, h('div'), $('toast')); // dòng "+60 xu" vừa hiện phải theo vào hộp, không thì bị che
+    const box = bet = h('dialog', { class: 'doan', 'aria-label': 'Đặt cược ai thắng', oncancel: () => { betDismissed = true; }, onclose: () => { document.body.append($('toast')); box.remove(); bet = null; } }, h('div'), $('toast')); // dòng "+60 xu" vừa hiện phải theo vào hộp, không thì bị che
     document.body.append(box);
     box.showModal();
   }
+  const dismiss = () => { betDismissed = true; bet?.close(); };
+  const pick = async p => {
+    if ((await play('guess', { id: p.id, amount: betAmount })).ok) {
+      bet?.close();
+      toast(`Đã đặt ${betAmount} xu cho ${p.name}. Ở lại tới hết ván, thắng nhận ${win} xu (lãi +${win - betAmount})`, 5500);
+    }
+  };
   keepFocus(() => bet.firstChild.replaceChildren(
-    h('div', { class: 'head' }, h('h2', {}, icon('v-cup'), 'Ai sẽ thắng?'), h('p', { class: 'prize' }, 'Đoán trúng', icon('i-xu'), h('b', {}, `+${GUESS_PRIZE}`))),
-    h('div', { class: 'body' }, g.players.filter(p => !p.dead).map(p => button(`doan-${p.id}`, [face(p), h('strong', {}, p.name), h('b', {}, money(worth(g, p)))], async () => { if ((await play('guess', { id: p.id })).ok) { bet.close(); toast(`Ở lại tới hết ván, đoán trúng là có ${GUESS_PRIZE} xu`, 5000); } }, { style: team(p.token) })),
-      button('thoi', 'Thôi', () => bet.close()))));
+    h('div', { class: 'head' },
+      h('h2', {}, icon('v-cup'), 'Đặt cược ai thắng'),
+      h('p', { class: 'prize' }, 'Đang có', icon('i-xu'), h('b', {}, coins.toLocaleString('vi-VN')))),
+    h('div', { class: 'muc' },
+      h('div', { class: 'tiers', role: 'group', 'aria-label': 'Mức xu đặt cược' }, GUESS_BETS.map(n =>
+        button(`muc-${n}`, [icon('i-xu'), n], () => { betAmount = n; askWinner(g, me); }, { 'aria-pressed': String(betAmount === n), disabled: n > coins }))),
+      h('p', { class: 'note' }, broke ? `Cần tối thiểu ${GUESS_BETS[0]} xu để đặt cược` : `Đặt ${betAmount} xu · thắng nhận ${win} xu (lãi +${win - betAmount}), thua mất ${betAmount} xu`)),
+    h('div', { class: 'body' }, g.players.filter(p => !p.dead).map(p => button(`doan-${p.id}`, [face(p), h('strong', {}, p.name), h('b', {}, money(worth(g, p)))], () => pick(p), { style: team(p.token), disabled: broke })),
+      button('thoi', 'Thôi', dismiss))));
 }
 let ended = false; // bảng kết quả đã hiện, vẽ lại thì không diễn lần nữa
 function renderEnd(g, me) {
-  const w = g.players.find(p => p.id === g.winner.id), { xu, level, guessed, titles = [] } = g.rewards?.[me.id] ?? {}, host = state.host === seat.id;
+  const w = g.players.find(p => p.id === g.winner.id), { xu, level, titles = [] } = g.rewards?.[me.id] ?? {}, placed = g.bets?.[me.id], host = state.host === seat.id;
+  const betTem = placed && (placed.back ? tem('tien', `Có người bỏ ván, trả lại ${placed.amount} xu cược`, 'blue') : placed.won
+    ? tem('cup', `Cược trúng +${placed.payout} xu (lãi +${placed.payout - placed.amount})`, 'gold')
+    : tem('vo', `Cược trượt −${placed.amount} xu`, 'red'));
   const total = n => { const el = h('span'); el.shown = ended ? n : 0; countTo(el, n, 900, 900); return el; };
   $('act').replaceChildren(
     h('div', { class: 'champ', style: team(w.token) }, star('mat'), h('img', { src: portrait(w.look, w.token), alt: '' })),
@@ -615,7 +642,8 @@ function renderEnd(g, me) {
     h('p', { class: 'note' }, g.winner.reason),
     h('ol', { class: 'rank' }, [...g.players].sort((a, b) => (b === w) - (a === w) || worth(g, b) - worth(g, a)).map((p, i) =>
       h('li', { style: `${team(p.token)};--i:${i}` }, h('b', {}, i + 1), face(p), h('strong', {}, p.name), h('b', { class: 'sum' }, p.dead ? 'Phá sản' : [total(worth(g, p)), ' tr'])))),
-    g.rewards ? xu ? h('p', { class: 'prize' }, icon('i-xu'), h('b', {}, h('span', { class: 'dau-tinh' }, '+'), total(xu)), 'xu', guessed && tem('cup', `Đoán trúng +${GUESS_PRIZE}`, 'gold')) : h('p', { class: 'note' }, g.round < MIN_ROUNDS ? `Ván dưới ${MIN_ROUNDS} vòng nên không tính xu` : 'Máy đi thay bạn tới hết ván nên không có xu') : '',
+    g.rewards ? xu ? h('p', { class: 'prize' }, icon('i-xu'), h('b', {}, h('span', { class: 'dau-tinh' }, '+'), total(xu)), 'xu') : h('p', { class: 'note' }, g.round < MIN_ROUNDS ? `Ván dưới ${MIN_ROUNDS} vòng nên không tính xu thưởng` : 'Máy đi thay bạn tới hết ván nên không có xu thưởng') : '',
+    betTem ? tems(betTem) : '',
     level || titles.length ? tems(level && tem('mai', `Lên cấp ${level}`, 'gold'), ...titles.map(t => tem('sao', t, 'gold'))) : '',
     host ? h('div', { class: 'row' }, button('again', 'Chơi ván mới', () => send('lobby'), { class: 'primary' })) : h('p', { class: 'note' }, 'Chờ chủ phòng mở ván mới'));
   $('act').classList.remove('xem', 'bung');
@@ -703,6 +731,7 @@ function renderAct() {
     row(button('end', [icon('v-dung'), 'Xong lượt'], () => play('end'), { class: 'primary' }));
   }
   if (me.away && !me.dead) row(button('back', [icon('v-may'), 'Tôi quay lại chơi'], () => play('back'), { class: 'primary' }));
+  if (canBet(g, me)) row(button('openBet', [icon('v-cup'), 'Đặt cược ai thắng'], reopenBet, { class: 'primary' }));
   out.push(h('span', { id: 'clock', role: 'timer', 'aria-label': 'Số giây còn lại' }));
   const list = $('act').querySelector('.chips'), at = [list?.scrollLeft, list?.scrollTop];
   $('act').replaceChildren(...out);

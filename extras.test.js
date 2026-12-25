@@ -9,7 +9,7 @@ import { decide } from './bot.js';
 import { openStore } from './store.js';
 import { openRooms } from './rooms.js';
 import { BOARD, MAX_PLAYERS, PRESETS, REGIONS, SETTINGS } from './public/board.js';
-import { ITEMS, SLOTS, STREAK, LEVEL_COINS, TITLE_COINS, TOGETHER, GUESS_PRIZE, starter, wear, claim, streak, missions, finishGame, level, itemOf, tidy, merge, owed, reward } from './public/shop.js';
+import { ITEMS, SLOTS, STREAK, LEVEL_COINS, TITLE_COINS, TOGETHER, GUESS_BETS, GUESS_RATE, MIN_ROUNDS, starter, wear, claim, streak, missions, finishGame, level, itemOf, tidy, merge, owed, reward } from './public/shop.js';
 import { cutLine } from './public/ui.js';
 import { MAPS } from './public/maps.js';
 import { CANH } from './public/canh.js';
@@ -406,6 +406,9 @@ test('sửa thẳng số xu thì bị kéo về mức kiếm được, người 
   assert.equal(tidy(u).coins, u.coins);
   assert.equal(wear(u, 'rong', true), null);
   assert.equal(tidy(u).coins, u.coins);
+  const lucky = starter(); // ván nào cũng phá sản mà cược trúng mức cao nhất
+  for (let i = 0; i < 400; i++) lucky.coins += finishGame(lucky, { ...end, won: false }) && GUESS_BETS.at(-1) * (GUESS_RATE - 1);
+  assert.equal(tidy(lucky).coins, lucky.coins);
 });
 
 test('phòng chứa sáu người, mỗi người một màu, người thứ bảy bị chặn; chơi nhanh với máy vẫn bốn người', async () => {
@@ -427,33 +430,71 @@ test('phòng chứa sáu người, mỗi người một màu, người thứ b�
   s.close();
 });
 
-test('phá sản thì được đoán ai thắng một lần, đoán trúng thì hết ván được thêm xu', async () => {
+test('phá sản thì được đặt cược xu thật ai thắng một lần, thắng nhận gấp đôi, thua mất tiền cược', async () => {
   const s = openStore(':memory:'), { rooms, connect } = openRooms(s);
   const plug = () => {
     const on = {}, { uid } = s.guest();
     connect({ data: { uid }, on: (e, fn) => { on[e] = fn; }, emit() {} });
     const ask = (e, d) => new Promise(done => on[e](d, done));
-    return { ask, act: (type, data) => ask('act', { type, data }), xu: () => s.get(uid).coins - 600 };
+    return { uid, ask, act: (type, data) => ask('act', { type, data }), xu: () => s.get(uid).coins - 600 };
   };
+  const bust = (p, g, id) => { Object.assign(g, { turn: g.players.findIndex(x => x.id === id), phase: 'debt', debt: { to: null, amount: 99_999 } }); return p.act('quit'); }; // phá sản thật, không phải tự bỏ ván
   const [a, b, c, d] = [plug(), plug(), plug(), plug()], { code, id: idA } = await a.ask('create', { name: 'An' });
   const [idB, idC, idD] = [(await b.ask('join', { name: 'Bình', code })).id, (await c.ask('join', { name: 'Chi', code })).id, (await d.ask('join', { name: 'Dũng', code })).id];
   await a.ask('start');
   const g = rooms.get(code).game;
   g.round = TOGETHER;
-  assert.match((await a.act('guess', { id: idD })).error, /[Pp]há sản/); // còn chơi thì chưa được đoán
-  await a.act('quit');
-  for (const id of [idA, 'x', undefined]) assert.match((await a.act('guess', { id })).error, /còn trong ván/);
-  assert.ok((await a.act('guess', { id: idD })).ok);
-  assert.match((await a.act('guess', { id: idC })).error, /đã đoán/);
+  assert.match((await a.act('guess', { id: idD, amount: GUESS_BETS[0] })).error, /[Pp]há sản/); // còn chơi thì chưa được đặt cược
+  await bust(a, g, idA);
+  assert.equal(a.xu(), 60); // thưởng phá sản sớm
+  for (const bad of [undefined, 0, -20, 35, 999]) assert.match((await a.act('guess', { id: idD, amount: bad })).error, /mức cược/);
+  for (const id of [idA, 'x', undefined]) assert.match((await a.act('guess', { id, amount: 50 })).error, /còn trong ván/);
+  assert.equal(a.xu(), 60); // lỗi thì không mất xu
+  s.change(a.uid, u => { u.coins = 30; });
+  assert.match((await a.act('guess', { id: idD, amount: 50 })).error, /không đủ 50 xu/);
+  assert.equal(s.get(a.uid).coins, 30);
+  s.change(a.uid, u => { u.coins = 660; });
+  assert.ok((await a.act('guess', { id: idD, amount: 100 })).ok);
+  assert.equal(a.xu(), 60 - 100); // đặt là trừ xu thật ngay
+  assert.match((await a.act('guess', { id: idC, amount: 20 })).error, /đã đặt cược/);
   assert.match((await a.act('roll')).error, /không còn trong ván/);
-  assert.equal(a.xu(), 60); // chưa hết ván thì chưa biết trúng hay trật
-  await b.act('quit'); await b.act('guess', { id: idC });
-  await c.act('quit');
+  await bust(b, g, idB);
+  assert.ok((await b.act('guess', { id: idC, amount: 50 })).ok);
+  assert.equal(b.xu(), 60 - 50);
+  await bust(c, g, idC);
   assert.equal(g.winner.id, idD);
   await a.ask('settings'); // phòng báo lại lần nữa cũng không cộng thêm
-  assert.deepEqual([a, b, c, d].map(p => p.xu()), [60 + GUESS_PRIZE, 60, 60, 120 + TITLE_COINS]);
-  assert.deepEqual([idA, idB].map(id => [g.rewards[id].xu, g.rewards[id].guessed]), [[60 + GUESS_PRIZE, true], [60, undefined]]);
+  assert.deepEqual([a, b, c, d].map(p => p.xu()), [60 + 100 * (GUESS_RATE - 1), 60 - 50, 60, 120 + TITLE_COINS]);
+  assert.deepEqual([idA, idB].map(id => g.bets[id]), [{ amount: 100, won: true, back: false, payout: 100 * GUESS_RATE }, { amount: 50, won: false, back: false, payout: 0 }]);
   for (const p of [a, b, c, d]) await p.ask('leave');
+
+  // Thông đồng: tự bỏ ván thì không được cược, có người bỏ ván hoặc bỏ máy sau lúc đặt thì trả lại tiền
+  for (const trick of ['bỏ ván', 'rời phòng', 'bỏ máy', 'bỏ máy rồi phá sản']) {
+    const [e, f, h] = [plug(), plug(), plug()], { code, id: idE } = await e.ask('create', { name: 'Em' });
+    const idF = (await f.ask('join', { name: 'Phương', code })).id, idH = (await h.ask('join', { name: 'Huy', code })).id;
+    await e.ask('start');
+    const g = rooms.get(code).game, turn = id => g.players.findIndex(p => p.id === id);
+    await bust(e, g, idE);
+    assert.match((await e.act('guess', { id: idF, amount: 200 })).error, /Từ vòng 5/);
+    g.round = MIN_ROUNDS;
+    assert.ok((await e.act('guess', { id: idF, amount: 200 })).ok);
+    const { coins } = s.get(e.uid);
+    if (trick === 'bỏ ván') { await h.act('quit'); assert.match((await h.act('guess', { id: idF, amount: 20 })).error, /kết thúc/); }
+    if (trick === 'rời phòng') await h.ask('leave');
+    if (trick.startsWith('bỏ máy')) { Object.assign(g, { turn: turn(idH), phase: 'roll' }); timeout(g); }
+    if (trick === 'bỏ máy') { Object.assign(g, { turn: turn(idF), phase: 'end', round: g.settings.rounds, endsAt: 1 }); await f.act('end'); }
+    if (trick === 'bỏ máy rồi phá sản') { Object.assign(g, { turn: turn(idH), phase: 'debt', debt: { to: null, amount: 99_999 } }); timeout(g); await e.ask('settings'); }
+    assert.equal(g.phase, 'over', trick);
+    assert.deepEqual([g.bets[idE], s.get(e.uid).coins - coins], [{ amount: 200, won: false, back: true, payout: 200 }, 200], trick);
+    for (const p of [e, f, h]) await p.ask('leave');
+  }
+  const [k, l, m] = [plug(), plug(), plug()], r3 = await k.ask('create', { name: 'Kim' }), idL = (await l.ask('join', { name: 'Lan', code: r3.code })).id;
+  await m.ask('join', { name: 'Mai', code: r3.code });
+  await k.ask('start');
+  rooms.get(r3.code).game.round = TOGETHER;
+  await k.act('quit');
+  assert.match((await k.act('guess', { id: idL, amount: 200 })).error, /Tự bỏ ván/);
+  for (const p of [k, l, m]) await p.ask('leave');
   s.close();
 });
 
